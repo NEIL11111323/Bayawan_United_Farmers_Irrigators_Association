@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Cancel Irrigation Request - BUFIA Management System{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/pages/irrigation-admin.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system irrigation-flow-page">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas fa-droplet"></i> Water Irrigation</span>
+            <h1 class="app-page__title">Cancel Irrigation Request</h1>
+            <p class="app-page__subtitle">Review the selected irrigation request carefully before confirming the cancellation.</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'irrigation:irrigation_request_detail' request.id %}" class="btn btn-outline-secondary irrigation-back-button app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>Back
+            </a>
+        </div>
+    </section>
+
+    <div class="row">
+        <div class="col-lg-6 mx-auto">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i> Cancel Irrigation Request</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <div class="mb-3">
+                            <i class="fas fa-water fa-4x text-danger"></i>
+                        </div>
+                        <h5>Are you sure you want to cancel this irrigation request?</h5>
+                        <p class="text-muted">
+                            This action cannot be undone. Your request will be marked as cancelled.
+                        </p>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="border-bottom pb-2 mb-3">Request Details</h6>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <strong>Request ID:</strong>
+                            <p>#{{ request.id }}</p>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <strong>Requested Date:</strong>
+                            <p>{{ request.requested_date }}</p>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <strong>Crop Type:</strong>
+                            <p>{{ request.crop_type }}</p>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <strong>Duration:</strong>
+                            <p>{{ request.duration_hours }} hour{{ request.duration_hours|pluralize }}</p>
+                        </div>
+                    </div>
+                    
+                    <form method="post" class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-times me-1"></i> Confirm Cancellation
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

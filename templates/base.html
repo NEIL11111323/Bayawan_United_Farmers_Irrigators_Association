@@ -1,0 +1,521 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>{% block title %}BUFIA Management System{% endblock %}</title>
+    
+    <!-- Google Fonts - Inter (Modern, Clean) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- FullCalendar CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/main.min.css" rel="stylesheet">
+    
+    {% load static %}
+    {% load verification_tags %}
+    
+    <!-- Typography & Button Standardization System -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/seedling-icon.svg' %}">
+    <link rel="shortcut icon" href="{% static 'img/seedling-icon.svg' %}">
+    <link href="{% static 'css/typography-system.css' %}" rel="stylesheet">
+    
+    <!-- Global Container & Card System -->
+    <link href="{% static 'css/global-container-system.css' %}" rel="stylesheet">
+
+    <!-- Unified Shell and Component Foundation -->
+    <link href="{% static 'css/core/tokens.css' %}" rel="stylesheet">
+    <link href="{% static 'css/layout/app-shell.css' %}" rel="stylesheet">
+    <link href="{% static 'css/components/app-foundation.css' %}" rel="stylesheet">
+    <link href="{% static 'css/components/page-system.css' %}" rel="stylesheet">
+    <link href="{% static 'css/legacy/compat.css' %}" rel="stylesheet">
+
+    {% block extra_css %}{% endblock %}
+    <link href="{% static 'css/layout/app-overrides.css' %}" rel="stylesheet">
+    <link href="{% static 'css/layout/compact-desktop.css' %}" rel="stylesheet">
+    <link href="{% static 'css/layout/mobile-compact.css' %}" rel="stylesheet">
+
+    <!-- Global Print Styles -->
+    <style media="print">
+        /* Hide navigation and sidebar elements */
+        .sidebar,
+        .top-navbar,
+        .sidebar-overlay,
+        .sidebar-toggle,
+        nav.sidebar,
+        aside.sidebar,
+        #sidebar,
+        .navbar,
+        .breadcrumb,
+        .no-print {
+            display: none !important;
+        }
+        
+        /* Reset body for print */
+        body {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: white !important;
+        }
+        
+        /* Make main content full width */
+        .main-content,
+        main,
+        #content {
+            margin-left: 0 !important;
+            margin-top: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            min-height: auto !important;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+        }
+
+        .main-content > * {
+            max-width: 100% !important;
+            margin: 0 !important;
+        }
+
+        /* Print scoped pages: only print the marked area */
+        body.print-scope * {
+            visibility: hidden !important;
+        }
+
+        body.print-scope .print-area,
+        body.print-scope .print-area * {
+            visibility: visible !important;
+        }
+
+        body.print-scope .print-area {
+            position: relative;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+    </style>
+
+    <style>
+        .main-content.page-transition {
+            transition: opacity 0.28s ease, transform 0.28s ease;
+            will-change: opacity, transform;
+        }
+
+        .main-content.page-exit {
+            opacity: 0;
+            transform: translateY(-4px) scale(0.995);
+        }
+
+        .main-content.page-enter {
+            opacity: 0;
+            transform: translateY(6px) scale(0.99);
+        }
+
+        .main-content.page-enter.page-enter-active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    </style>
+
+</head>
+<body class="{% if not user.is_authenticated and '/accounts/' in request.path or not user.is_authenticated and request.path == '/' %}public-page{% endif %}{% block body_class %}{% endblock %}">
+    <!-- Top Navigation Bar -->
+    {% include 'partials/header.html' %}
+
+    <!-- Sidebar -->
+    {% if user.is_authenticated %}
+    <!-- CACHE BUSTER: v4.0-operator-system -->
+    {% include 'partials/sidebar.html' %}
+    
+    <!-- Sidebar Overlay for Mobile -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="main-content page-transition" id="mainContent" data-spa-region="content">
+        {% if messages %}
+        <div class="container-fluid px-0 mb-3">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" data-spa-core="true"></script>
+    <!-- FullCalendar JS -->
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/main.min.js" data-spa-core="true"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" data-spa-core="true"></script>
+    
+    <script data-spa-core="true">
+        (function () {
+            const dynamicAssetSelector = '[data-spa-dynamic-asset="true"]';
+            const sidebarScrollStorageKey = 'bufia.sidebarScrollTop';
+            let sidebar;
+            let sidebarToggle;
+            let sidebarOverlay;
+            let mainContent;
+            let spaNavigationInProgress = false;
+
+            function getShellElements() {
+                sidebar = document.getElementById('sidebar');
+                sidebarToggle = document.getElementById('sidebarToggle');
+                sidebarOverlay = document.getElementById('sidebarOverlay');
+                mainContent = document.getElementById('mainContent');
+            }
+
+            function closeMobileSidebar() {
+                if (!sidebar || !sidebarOverlay) return;
+                sidebar.classList.remove('mobile-open');
+                sidebarOverlay.classList.remove('active');
+            }
+
+            function normalizeModalUiState() {
+                const visibleModals = Array.from(document.querySelectorAll('.modal.show'));
+                const backdrops = Array.from(document.querySelectorAll('.modal-backdrop'));
+
+                if (visibleModals.length === 0) {
+                    backdrops.forEach((node) => node.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.removeProperty('padding-right');
+                    document.body.style.removeProperty('overflow');
+                    return;
+                }
+
+                if (backdrops.length > 1) {
+                    backdrops.slice(0, -1).forEach((node) => node.remove());
+                }
+
+                document.body.classList.add('modal-open');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeOtherOpenModals(currentModal) {
+                const openModals = Array.from(document.querySelectorAll('.modal.show')).filter(
+                    (modal) => modal !== currentModal
+                );
+
+                openModals.forEach((modal) => {
+                    const allowsOverlap =
+                        modal.dataset.allowOverlap === 'true' ||
+                        currentModal.dataset.allowOverlap === 'true';
+                    if (allowsOverlap) return;
+
+                    const modalInstance = window.bootstrap ? window.bootstrap.Modal.getInstance(modal) : null;
+                    if (modalInstance) {
+                        modalInstance.hide();
+                        return;
+                    }
+
+                    modal.classList.remove('show');
+                    modal.setAttribute('aria-hidden', 'true');
+                    modal.style.display = 'none';
+                });
+            }
+
+            function cleanupTransientUiState() {
+                getShellElements();
+
+                normalizeModalUiState();
+
+                if (sidebarOverlay && (!sidebar || !sidebar.classList.contains('mobile-open'))) {
+                    sidebarOverlay.classList.remove('active');
+                }
+            }
+
+            function saveSidebarScroll() {
+                if (!sidebar) return;
+                localStorage.setItem(sidebarScrollStorageKey, String(sidebar.scrollTop || 0));
+            }
+
+            function restoreSidebarScroll() {
+                if (!sidebar) return;
+                const savedScroll = parseInt(localStorage.getItem(sidebarScrollStorageKey) || '0', 10);
+                if (Number.isNaN(savedScroll)) return;
+                requestAnimationFrame(() => {
+                    if (sidebar) {
+                        sidebar.scrollTop = savedScroll;
+                    }
+                });
+            }
+
+            function restoreSidebarState() {
+                if (!sidebar) return;
+                if (localStorage.getItem('sidebarCollapsed') === 'true' && window.innerWidth > 768) {
+                    sidebar.classList.add('collapsed');
+                }
+            }
+
+            function initializeSidebarBehaviors() {
+                getShellElements();
+
+                if (sidebarToggle && !sidebarToggle.dataset.boundToggle) {
+                    sidebarToggle.addEventListener('click', function () {
+                        if (!sidebar) return;
+                        if (window.innerWidth <= 768) {
+                            sidebar.classList.toggle('mobile-open');
+                            if (sidebarOverlay) {
+                                sidebarOverlay.classList.toggle('active');
+                            }
+                        } else {
+                            sidebar.classList.toggle('collapsed');
+                            localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
+                        }
+                    });
+                    sidebarToggle.dataset.boundToggle = 'true';
+                }
+
+                if (sidebarOverlay && !sidebarOverlay.dataset.boundOverlay) {
+                    sidebarOverlay.addEventListener('click', closeMobileSidebar);
+                    sidebarOverlay.dataset.boundOverlay = 'true';
+                }
+
+                if (sidebar && !sidebar.dataset.boundScrollMemory) {
+                    sidebar.addEventListener('scroll', saveSidebarScroll, { passive: true });
+                    sidebar.dataset.boundScrollMemory = 'true';
+                }
+
+                document.querySelectorAll('.nav-dropdown-toggle').forEach((toggle) => {
+                    if (toggle.dataset.boundDropdown) return;
+                    toggle.addEventListener('click', function () {
+                        const dropdown = this.closest('.nav-dropdown');
+                        if (dropdown) {
+                            dropdown.classList.toggle('open');
+                        }
+                    });
+                    toggle.dataset.boundDropdown = 'true';
+                });
+
+                document.querySelectorAll('#sidebar a.nav-link').forEach((link) => {
+                    link.dataset.link = 'sidebar';
+                    if (link.dataset.boundSidebarLink) return;
+                    link.addEventListener('click', function () {
+                        if (window.innerWidth <= 768) {
+                            closeMobileSidebar();
+                        }
+                    });
+                    link.dataset.boundSidebarLink = 'true';
+                });
+
+                restoreSidebarState();
+                restoreSidebarScroll();
+            }
+
+            function replaceDynamicAssets(doc) {
+                document.querySelectorAll(dynamicAssetSelector).forEach((node) => node.remove());
+
+                const currentStyles = new Set(
+                    Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+                        .map((node) => node.getAttribute('href'))
+                        .filter(Boolean)
+                );
+                doc.querySelectorAll('head style, head link[rel="stylesheet"], head script[src]').forEach((node) => {
+                    if (node.tagName === 'SCRIPT' && node.hasAttribute('data-spa-core')) return;
+                    if (node.tagName === 'LINK') {
+                        const href = node.getAttribute('href');
+                        if (!href || currentStyles.has(href)) return;
+                    }
+                    if (node.tagName === 'SCRIPT') {
+                        const src = node.getAttribute('src');
+                        if (!src) return;
+                    }
+                    const clone = node.cloneNode(true);
+                    clone.setAttribute('data-spa-dynamic-asset', 'true');
+                    document.head.appendChild(clone);
+                });
+
+                doc.querySelectorAll('body script').forEach((node) => {
+                    if (node.hasAttribute('data-spa-core')) return;
+                    const clone = document.createElement('script');
+                    Array.from(node.attributes).forEach((attr) => clone.setAttribute(attr.name, attr.value));
+                    clone.setAttribute('data-spa-dynamic-asset', 'true');
+                    if (!node.src) {
+                        clone.textContent = node.textContent;
+                    }
+                    document.body.appendChild(clone);
+                });
+            }
+
+            function removeStaleBodyArtifacts(doc) {
+                if (!doc || !doc.body) return;
+
+                const incomingBodyIds = new Set(
+                    Array.from(doc.body.querySelectorAll('[id]'))
+                        .map((node) => node.id)
+                        .filter(Boolean)
+                );
+
+                Array.from(document.body.children).forEach((node) => {
+                    if (!(node instanceof HTMLElement)) return;
+                    if (!node.id) return;
+                    if (incomingBodyIds.has(node.id)) return;
+
+                    const isDetachedPageOverlay =
+                        node.matches('.modal, .proof-modal') ||
+                        node.classList.contains('modal-backdrop') ||
+                        node.getAttribute('role') === 'dialog';
+
+                    if (isDetachedPageOverlay) {
+                        node.remove();
+                    }
+                });
+            }
+
+            function runEnterTransition() {
+                if (!mainContent) return;
+                mainContent.classList.remove('page-exit', 'page-enter-active');
+                mainContent.classList.add('page-enter');
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        mainContent.classList.add('page-enter-active');
+                    });
+                });
+                window.setTimeout(() => {
+                    if (!mainContent) return;
+                    mainContent.classList.remove('page-enter', 'page-enter-active');
+                }, 320);
+            }
+
+            function announcePageLoaded(url) {
+                document.dispatchEvent(new CustomEvent('bufia:page-loaded', {
+                    detail: { url: url || window.location.href }
+                }));
+            }
+
+            async function loadSidebarPage(url, pushState = true) {
+                getShellElements();
+                if (!mainContent || spaNavigationInProgress) return;
+
+                spaNavigationInProgress = true;
+                cleanupTransientUiState();
+                saveSidebarScroll();
+                const previousMarkup = mainContent.innerHTML;
+
+                try {
+                    mainContent.classList.remove('page-enter', 'page-enter-active');
+                    mainContent.classList.add('page-exit');
+                    await new Promise((resolve) => window.setTimeout(resolve, 180));
+
+                    mainContent.innerHTML = '<div class="page-content-card" style="padding:1rem 1.1rem;">Loading...</div>';
+
+                    const response = await fetch(url, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin'
+                    });
+
+                    if (!response.ok || response.redirected) {
+                        window.location.href = response.url || url;
+                        return;
+                    }
+
+                    const html = await response.text();
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const newMain = doc.querySelector('#mainContent');
+                    const newSidebar = doc.querySelector('#sidebar');
+
+                    if (!newMain || !newSidebar) {
+                        window.location.href = url;
+                        return;
+                    }
+
+                    removeStaleBodyArtifacts(doc);
+                    mainContent.innerHTML = newMain.innerHTML;
+                    if (sidebar) {
+                        sidebar.innerHTML = newSidebar.innerHTML;
+                    }
+
+                    replaceDynamicAssets(doc);
+                    cleanupTransientUiState();
+                    document.title = doc.title || document.title;
+                    mainContent.classList.remove('page-exit');
+                    runEnterTransition();
+
+                    if (pushState) {
+                        window.history.pushState({ spa: true, url: url }, '', url);
+                    }
+
+                    initializeSidebarBehaviors();
+                    window.setTimeout(() => announcePageLoaded(url), 30);
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                } catch (error) {
+                    console.error('Sidebar navigation failed:', error);
+                    mainContent.innerHTML = previousMarkup;
+                    mainContent.classList.remove('page-exit');
+                    runEnterTransition();
+                    window.location.href = url;
+                } finally {
+                    spaNavigationInProgress = false;
+                }
+            }
+
+            document.addEventListener('click', function (event) {
+                const link = event.target.closest('#sidebar a[data-link]');
+                if (!link) return;
+                if (event.defaultPrevented) return;
+                if (link.target && link.target !== '_self') return;
+                if (link.hasAttribute('download')) return;
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+                const url = link.href;
+                if (!url || url === window.location.href) return;
+
+                event.preventDefault();
+                saveSidebarScroll();
+                loadSidebarPage(url, true);
+            });
+
+            document.addEventListener('show.bs.modal', function (event) {
+                closeOtherOpenModals(event.target);
+                window.setTimeout(normalizeModalUiState, 0);
+            });
+
+            document.addEventListener('shown.bs.modal', function () {
+                window.setTimeout(normalizeModalUiState, 0);
+            });
+
+            document.addEventListener('hidden.bs.modal', function () {
+                window.setTimeout(cleanupTransientUiState, 0);
+            });
+
+            document.addEventListener('bufia:page-loaded', function () {
+                window.setTimeout(cleanupTransientUiState, 0);
+            });
+
+            window.addEventListener('popstate', function () {
+                if (!window.location.pathname || !document.getElementById('sidebar')) return;
+                loadSidebarPage(window.location.href, false);
+            });
+
+            window.addEventListener('beforeunload', saveSidebarScroll);
+            window.addEventListener('pagehide', saveSidebarScroll);
+
+            document.addEventListener('DOMContentLoaded', function () {
+                initializeSidebarBehaviors();
+                cleanupTransientUiState();
+                announcePageLoaded(window.location.href);
+            });
+            initializeSidebarBehaviors();
+            cleanupTransientUiState();
+        })();
+    </script>
+
+    {% include 'partials/delete_action_modal.html' %}
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

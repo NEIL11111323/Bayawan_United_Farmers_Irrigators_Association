@@ -1,0 +1,417 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Rental Transactions Report - BUFIA{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/report-center.css' %}" rel="stylesheet">
+<style>
+    .rental-report-table th:nth-child(1) { width: 16%; }
+    .rental-report-table th:nth-child(2) { width: 14%; }
+    .rental-report-table th:nth-child(3) { width: 20%; }
+    .rental-report-table th:nth-child(4) { width: 14%; }
+    .rental-report-table th:nth-child(5) { width: 14%; }
+    .rental-report-table th:nth-child(6) { width: 12%; }
+    .rental-report-table th:nth-child(7) { width: 10%; }
+
+    .page-system .page-table-card .rental-report-table th {
+        padding: 0.58rem 0.55rem;
+        font-size: 0.69rem;
+    }
+
+    .page-system .page-table-card .rental-report-table td {
+        padding: 0.6rem 0.55rem;
+    }
+
+    .rental-report-table .report-cell-primary {
+        font-size: 0.88rem;
+        line-height: 1.22;
+    }
+
+    .rental-report-table .report-cell-secondary {
+        margin-top: 0.1rem;
+        font-size: 0.75rem;
+        line-height: 1.22;
+    }
+
+    .rental-report-table .report-badge-stack {
+        gap: 0.26rem;
+    }
+
+    .rental-report-table .report-status-badge,
+    .rental-report-table .badge {
+        font-size: 0.68rem;
+        line-height: 1.15;
+        padding: 0.28rem 0.48rem;
+    }
+
+    .rental-report-table .report-badge-stack .btn {
+        min-width: 82px;
+        padding: 0.28rem 0.48rem;
+        font-size: 0.74rem;
+        line-height: 1.15;
+    }
+
+    .rental-report-table .report-badge-stack .badge {
+        max-width: 100%;
+        text-align: left;
+        white-space: normal;
+    }
+
+    .rental-report-table .report-action-cell {
+        white-space: normal;
+    }
+
+    .rental-report-source-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.26rem 0.52rem;
+        border-radius: 999px;
+        font-size: 0.68rem;
+        font-weight: 800;
+        line-height: 1.15;
+    }
+
+    .rental-report-source-badge--package {
+        background: #ecfdf5;
+        color: #047857;
+    }
+
+    .rental-report-source-badge--direct {
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow">Rental Report</span>
+            <h1 class="app-page__title">Rental Transactions</h1>
+            <p class="app-page__subtitle">Review member bookings, machine schedules, amount due, and workflow status in one clean report view.</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'reports:export_rental_report_excel' %}?{{ request.GET.urlencode }}" class="btn btn-outline-primary">
+                Export Excel
+            </a>
+            <a href="{% url 'reports:export_rental_report_pdf' %}{% if request.GET %}?{{ request.GET.urlencode }}&preview=1{% else %}?preview=1{% endif %}" class="btn btn-outline-secondary" target="_blank" rel="noopener">
+                Preview
+            </a>
+            <a href="{% url 'reports:export_rental_report_pdf' %}?{{ request.GET.urlencode }}" class="btn btn-outline-secondary">
+                Export PDF
+            </a>
+        </div>
+    </section>
+
+    <section class="page-stat-grid">
+        <article class="page-stat-card page-stat-card--primary">
+            <div class="page-stat-card__icon"><i class="fas fa-calendar-check"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Total Rentals</p>
+                <h2 class="page-stat-card__value">{{ stats.total }}</h2>
+                <p class="page-stat-card__meta">Records matching the active filters</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--success">
+            <div class="page-stat-card__icon"><i class="fas fa-circle-check"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Completed</p>
+                <h2 class="page-stat-card__value">{{ stats.completed }}</h2>
+                <p class="page-stat-card__meta">Fully settled and closed rentals</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--info">
+            <div class="page-stat-card__icon"><i class="fas fa-boxes-stacked"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Package Availing</p>
+                <h2 class="page-stat-card__value">{{ stats.package }}</h2>
+                <p class="page-stat-card__meta">Rentals created from package requests</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--info">
+            <div class="page-stat-card__icon"><i class="fas fa-arrows-spin"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Active</p>
+                <h2 class="page-stat-card__value">{{ stats.active }}</h2>
+                <p class="page-stat-card__meta">Approved rentals still in workflow</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--danger">
+            <div class="page-stat-card__icon"><i class="fas fa-hourglass-half"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Pending</p>
+                <h2 class="page-stat-card__value">{{ stats.pending }}</h2>
+                <p class="page-stat-card__meta">Requests still waiting for action</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--warning">
+            <div class="page-stat-card__icon"><i class="fas fa-peso-sign"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Revenue</p>
+                <h2 class="page-stat-card__value">PHP {{ stats.revenue|floatformat:2 }}</h2>
+                <p class="page-stat-card__meta">Net recorded payment amount after refunds</p>
+            </div>
+        </article>
+    </section>
+
+    <section class="page-filter-card page-filter-bar">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                <label class="form-label">Date Range</label>
+                <select name="date_range" class="form-select form-select-sm">
+                    {% for value, label in date_range_options %}
+                    <option value="{{ value }}" {% if filters.date_range == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                <label class="form-label">Start Date</label>
+                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ filters.start_date }}">
+            </div>
+            <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                <label class="form-label">End Date</label>
+                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ filters.end_date }}">
+            </div>
+            <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                <label class="form-label">Machine</label>
+                <select name="machine" class="form-select form-select-sm">
+                    <option value="">All Machines</option>
+                    {% for machine in machines %}
+                    <option value="{{ machine.id }}" {% if filters.machine == machine.id|stringformat:"s" %}selected{% endif %}>{{ machine.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                <label class="form-label">Member</label>
+                <select name="member" class="form-select form-select-sm">
+                    <option value="">All Members</option>
+                    {% for member in members %}
+                    <option value="{{ member.id }}" {% if filters.member == member.id|stringformat:"s" %}selected{% endif %}>{{ member.get_full_name|default:member.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                <label class="form-label">Availing Type</label>
+                <select name="availing_type" class="form-select form-select-sm">
+                    <option value="">All Availing Types</option>
+                    <option value="package" {% if filters.availing_type == "package" %}selected{% endif %}>Package Availing</option>
+                    <option value="direct" {% if filters.availing_type == "direct" %}selected{% endif %}>Direct Rental</option>
+                </select>
+            </div>
+            <div class="col-12 col-lg-auto page-filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+                <a href="{% url 'reports:rental_report' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="page-section">
+        {% if filters.start_date or filters.end_date or filters.machine or filters.member or filters.status or filters.availing_type %}
+        <article class="page-content-card report-summary-card">
+            <div class="report-summary-card__header">
+                <div>
+                    <h2 class="page-content-card__title">Report Snapshot</h2>
+                    <p class="page-content-card__text">Current filters are shaping the rental transaction list below.</p>
+                </div>
+            </div>
+            <div class="report-summary-grid">
+                <div class="report-summary-item">
+                    <span class="report-summary-item__label">Date Range</span>
+                    <span class="report-summary-item__value">
+                        {{ filters.date_range_label }}
+                    </span>
+                </div>
+                <div class="report-summary-item">
+                    <span class="report-summary-item__label">Machine</span>
+                    <span class="report-summary-item__value">
+                        {{ filters.machine_label }}
+                    </span>
+                </div>
+                <div class="report-summary-item">
+                    <span class="report-summary-item__label">Member</span>
+                    <span class="report-summary-item__value">
+                        {{ filters.member_label }}
+                    </span>
+                </div>
+                <div class="report-summary-item">
+                    <span class="report-summary-item__label">Status</span>
+                    <span class="report-summary-item__value">
+                        {{ filters.status_label }}
+                    </span>
+                </div>
+                <div class="report-summary-item">
+                    <span class="report-summary-item__label">Availing Type</span>
+                    <span class="report-summary-item__value">
+                        {{ filters.availing_type_label }}
+                    </span>
+                </div>
+            </div>
+        </article>
+        {% endif %}
+
+        <section class="page-table-card">
+            <div class="page-table-card__header px-4 pt-4">
+                <div>
+                    <h2 class="page-table-card__title">Rental Transaction Records</h2>
+                    <p class="page-content-card__text">{{ rentals|length }} transaction{{ rentals|length|pluralize }} matched the current report filters.</p>
+                </div>
+            </div>
+            <div class="table-responsive report-compact-table-wrap">
+                <table class="table table-hover table-sm align-middle mb-0 report-compact-table rental-report-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Member</th>
+                            <th>Transaction</th>
+                            <th>Service</th>
+                            <th>Schedule</th>
+                            <th>Payment</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rental in rentals %}
+                        <tr>
+                            <td>
+                                <div class="report-cell-primary">{{ rental.customer_display_name }}</div>
+                                <span class="report-cell-secondary">{{ rental.customer_source_label }}</span>
+                                {% if rental.customer_display_contact_number %}
+                                <span class="report-cell-secondary">{{ rental.customer_display_contact_number }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="report-cell-primary">{{ rental.transaction_id|default:"DRAFT" }}</div>
+                                <span class="report-cell-secondary">Requested {{ rental.created_at|date:"M d, Y" }}</span>
+                                {% if rental.receipt_number %}
+                                <span class="report-cell-secondary">Receipt {{ rental.receipt_number }}</span>
+                                {% elif rental.or_number %}
+                                <span class="report-cell-secondary">OR No. {{ rental.or_number }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="report-cell-primary">{{ rental.machine.name }}</div>
+                                <span class="report-cell-secondary">{{ rental.machine.get_machine_type_display }}</span>
+                                {% if rental.package_request_id %}
+                                <div class="mt-2">
+                                    <span class="rental-report-source-badge rental-report-source-badge--package">
+                                        <i class="fas fa-boxes-stacked"></i>Package Availing
+                                    </span>
+                                </div>
+                                <span class="report-cell-secondary">{{ rental.package_request_name }}</span>
+                                {% if rental.package_service_name %}
+                                <span class="report-cell-secondary">{{ rental.package_service_name }}</span>
+                                {% endif %}
+                                {% else %}
+                                <div class="mt-2">
+                                    <span class="rental-report-source-badge rental-report-source-badge--direct">
+                                        <i class="fas fa-file-lines"></i>Direct Rental
+                                    </span>
+                                </div>
+                                {% endif %}
+                                {% if rental.field_location %}
+                                <span class="report-cell-secondary">{{ rental.field_location }}</span>
+                                {% endif %}
+                                {% if rental.purpose %}
+                                <span class="report-cell-secondary">{{ rental.purpose|truncatechars:54 }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="report-cell-primary">{{ rental.start_date|date:"M d, Y" }}</div>
+                                <span class="report-cell-secondary">to {{ rental.end_date|date:"M d, Y" }}</span>
+                                <span class="report-cell-secondary">{{ rental.get_duration_days }} day{{ rental.get_duration_days|pluralize }}</span>
+                                {% if rental.area %}
+                                <span class="report-cell-secondary">Area {{ rental.area|floatformat:2 }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if rental.payment_type == 'in_kind' %}
+                                <div class="report-cell-primary">Harvest settlement</div>
+                                {% elif rental.payment_amount %}
+                                <div class="report-cell-primary">PHP {{ rental.payment_amount|floatformat:2 }}</div>
+                                {% else %}
+                                <div class="report-cell-primary text-muted">Not billed</div>
+                                {% endif %}
+
+                                <div class="report-badge-stack mt-2">
+                                    {% if rental.payment_record %}
+                                    <span class="badge {% if rental.payment_record.status == 'completed' %}bg-success{% elif rental.payment_record.status == 'pending' %}bg-warning text-dark{% elif rental.payment_record.status == 'failed' %}bg-danger{% else %}bg-secondary{% endif %} report-status-badge">
+                                        {{ rental.payment_record.payment_channel_display }}
+                                    </span>
+                                    {% elif rental.workflow_payment_type == 'online' %}
+                                    <span class="badge bg-primary report-status-badge">GCash</span>
+                                    {% elif rental.workflow_payment_type == 'face_to_face' %}
+                                    <span class="badge bg-success report-status-badge">Over the Counter</span>
+                                    {% elif rental.workflow_payment_type == 'in_kind' %}
+                                    <span class="badge bg-secondary report-status-badge">Non-cash payment</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary report-status-badge">{{ rental.workflow_payment_type_display }}</span>
+                                    {% endif %}
+
+                                    {% if rental.payment_type == 'in_kind' %}
+                                    <span class="report-cell-secondary">{{ rental.get_settlement_status_display }}</span>
+                                    {% else %}
+                                    <span class="report-cell-secondary">{{ rental.report_payment_status_label }}</span>
+                                    {% if rental.report_refund_status_label %}
+                                    <span class="report-cell-secondary">{{ rental.report_refund_status_label }}</span>
+                                    <span class="report-cell-secondary">Refunded: PHP {{ rental.report_total_refunded|floatformat:2 }}</span>
+                                    {% endif %}
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <div class="report-badge-stack">
+                                    <span class="badge {% if rental.status == 'completed' or rental.workflow_state == 'completed' %}bg-success{% elif rental.workflow_state == 'overdue' %}bg-danger{% elif rental.workflow_state == 'in_progress' or rental.workflow_state == 'harvest_report_submitted' or rental.workflow_payment_type == 'in_kind' and rental.status == 'approved' %}bg-primary{% elif rental.status == 'approved' %}bg-info text-dark{% elif rental.status == 'pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %} report-status-badge">
+                                        {{ rental.booking_status_display }}
+                                    </span>
+                                    <span class="report-cell-secondary">Rental: {{ rental.get_status_display }}</span>
+                                    {% if rental.operator_status and rental.operator_status != 'unassigned' %}
+                                    <span class="report-cell-secondary">Operator: {{ rental.get_operator_status_display }}</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="report-action-cell">
+                                <div class="report-badge-stack">
+                                    <a href="{% url 'machines:admin_approve_rental' rental.id %}?source=reports_rental&return_url={{ request.get_full_path|urlencode }}" 
+                                       class="btn btn-sm btn-outline-primary report-table-btn"
+                                       title="View details">
+                                        View Rental
+                                    </a>
+                                    {% if rental.package_request_id %}
+                                    <a href="{% url 'machines:rental_package_detail' rental.package_request_id %}" class="btn btn-sm btn-outline-success report-table-btn">
+                                        View Package
+                                    </a>
+                                    {% endif %}
+                                    {% if rental.payment_record %}
+                                    <a href="{% url 'admin_payment_detail' rental.payment_record.id %}" class="btn btn-sm btn-outline-secondary report-table-btn">
+                                        View Payment
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                No rental records matched the current filters.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </section>
+</div>
+{% endblock %}

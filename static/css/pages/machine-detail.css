@@ -1,0 +1,313 @@
+.machine-detail-page {
+    gap: 1rem;
+}
+
+.machine-detail-breadcrumb {
+    margin-top: -0.25rem;
+}
+
+.machine-detail-page .breadcrumb {
+    margin-bottom: 0;
+}
+
+.machine-detail-page .card {
+    border: 1px solid var(--neutral-200);
+    border-radius: 16px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+}
+
+.machine-detail-page .card-header {
+    background: linear-gradient(180deg, #f8fffd 0%, #ffffff 100%);
+    border-bottom: 1px solid var(--neutral-200);
+    padding: 1rem 1.1rem;
+}
+
+.machine-detail-page .card-body {
+    padding: 1rem 1.1rem;
+}
+
+.machine-detail-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.machine-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid var(--neutral-200);
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.machine-summary-item__label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--neutral-500);
+}
+
+.machine-summary-item__value {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--neutral-900);
+    line-height: 1.35;
+}
+
+.machine-detail-section + .machine-detail-section {
+    margin-top: 1rem;
+}
+
+.machine-detail-section {
+    border-top: 1px solid var(--neutral-200);
+    padding-top: 1rem;
+}
+
+.machine-detail-section__title {
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--neutral-900);
+}
+
+.machine-description {
+    color: var(--neutral-600);
+    line-height: 1.65;
+}
+
+.machine-detail-actions__heading {
+    margin-bottom: 0.55rem;
+    color: var(--neutral-500);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.back-btn {
+    display: inline-flex;
+    align-items: center;
+    font-weight: 600;
+    color: var(--neutral-600);
+    text-decoration: none;
+}
+
+.back-btn:hover {
+    color: var(--primary);
+}
+
+.carousel-item {
+    height: 420px;
+    background: linear-gradient(180deg, #f8fafc 0%, #edf6f0 100%);
+    overflow: hidden;
+}
+
+.carousel-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    cursor: zoom-in;
+    transition: transform 0.2s ease;
+}
+
+.carousel-image:hover {
+    transform: scale(1.02);
+}
+
+.carousel-control-prev,
+.carousel-control-next {
+    width: 42px !important;
+    height: 42px !important;
+    top: 14px !important;
+    bottom: auto !important;
+    background: rgba(15, 23, 42, 0.75) !important;
+    border-radius: 10px !important;
+    opacity: 0.92 !important;
+}
+
+.carousel-control-prev {
+    left: 14px !important;
+}
+
+.carousel-control-next {
+    left: 64px !important;
+    right: auto !important;
+}
+
+.thumbnail-gallery {
+    display: flex;
+    gap: 10px;
+    padding: 0.9rem 1rem 1rem;
+    overflow-x: auto;
+    background: #f8fafc;
+}
+
+.thumbnail {
+    width: 78px;
+    height: 78px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+
+.thumbnail.active,
+.thumbnail:hover {
+    border-color: var(--primary);
+}
+
+.machine-badge {
+    border-radius: 999px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.machine-detail-page .specs-table th {
+    width: 36%;
+    color: var(--neutral-500);
+    font-weight: 700;
+    background: #f8fafc;
+}
+
+.machine-detail-page .specs-table td,
+.machine-detail-page .specs-table th {
+    padding: 0.8rem 0.9rem;
+    border-color: var(--neutral-200);
+}
+
+.machine-detail-page .specs-table td {
+    color: var(--neutral-800);
+}
+
+.machine-detail-page .nav-tabs {
+    border-bottom: 1px solid var(--neutral-200);
+    background: #f8fafc;
+    padding: 0.35rem 0.35rem 0;
+    gap: 0.25rem;
+}
+
+.machine-detail-page .nav-tabs .nav-link {
+    border: 0;
+    color: var(--neutral-600);
+    font-weight: 700;
+    border-radius: 12px 12px 0 0;
+    padding: 0.85rem 1rem;
+}
+
+.machine-detail-page .nav-tabs .nav-link.active {
+    background: #fff;
+    color: var(--primary);
+    border: 1px solid var(--neutral-200);
+    border-bottom-color: #fff;
+}
+
+.machine-detail-page .list-group-item {
+    border-color: var(--neutral-200);
+    padding: 0.95rem 1rem;
+}
+
+.machine-detail-page .list-group-item:hover {
+    background: #f8fafc;
+}
+
+.img-zoom-container {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.9);
+    z-index: 1050;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.img-zoom-container img {
+    max-width: 90%;
+    max-height: 90%;
+    object-fit: contain;
+}
+
+.zoom-close {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    color: #fff;
+    font-size: 2rem;
+    cursor: pointer;
+}
+
+.machine-detail-debug {
+    padding-top: 0;
+}
+
+.maintenance-issue-modal {
+    z-index: 1090;
+}
+
+.maintenance-issue-modal .modal-dialog {
+    min-height: calc(100vh - 2rem);
+    display: flex;
+    align-items: center;
+}
+
+.maintenance-issue-modal .modal-content {
+    width: 100%;
+    pointer-events: auto;
+}
+
+.verification-required-modal {
+    z-index: 1090;
+}
+
+.verification-required-modal .modal-dialog {
+    min-height: calc(100vh - 2rem);
+    display: flex;
+    align-items: center;
+}
+
+.verification-required-modal .modal-content {
+    width: 100%;
+}
+
+.modal-backdrop.show {
+    z-index: 1085;
+}
+
+@media (max-width: 991px) {
+    .carousel-item {
+        height: 320px;
+    }
+
+    .machine-detail-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .machine-detail-page .card-header,
+    .machine-detail-page .card-body {
+        padding: 0.9rem;
+    }
+
+    .machine-detail-page .nav-tabs {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+
+    .machine-detail-page .nav-tabs .nav-link {
+        white-space: nowrap;
+    }
+
+    .carousel-item {
+        height: 260px;
+    }
+
+    .machine-detail-summary-grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,780 @@
+{% extends 'base.html' %}
+
+{% block title %}Membership Registration - BUFIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .membership-registration-page .page-stat-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin-bottom: 0.75rem;
+    }
+
+    .membership-registration-page .page-filter-card {
+        margin-bottom: 0.75rem;
+    }
+
+    .membership-registration-page .page-filter-grid {
+        display: grid;
+        grid-template-columns: minmax(220px, 2fr) minmax(180px, 1.1fr) minmax(180px, 1.1fr) auto;
+        gap: 1rem;
+        align-items: end;
+    }
+
+    .membership-registration-page .page-filter-actions {
+        display: flex;
+        gap: 0.65rem;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .membership-registration-page .filter-summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+        margin-top: 0.9rem;
+    }
+
+    .membership-registration-page .filter-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.45rem 0.8rem;
+        border-radius: 999px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        color: #475569;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+
+    .membership-registration-page .page-table-card__header {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        align-items: flex-start;
+    }
+
+    .membership-registration-page .table-meta {
+        min-width: 220px;
+        padding: 0.85rem 1rem;
+        border-radius: 16px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    .membership-registration-page .table-meta__label {
+        display: block;
+        margin-bottom: 0.2rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #64748b;
+    }
+
+    .membership-registration-page .table-meta__value {
+        display: block;
+        color: #0f172a;
+        font-size: 1.1rem;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+
+    .membership-registration-page .table-meta__text {
+        margin: 0.3rem 0 0;
+        color: #475569;
+        font-size: 0.82rem;
+    }
+
+    .membership-registration-page .application-member {
+        display: grid;
+        gap: 0.2rem;
+        min-width: 0;
+    }
+
+    .membership-registration-page .application-member__name {
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .membership-registration-page .application-member__username,
+    .membership-registration-page .application-member__email,
+    .membership-registration-page .application-submitted {
+        color: #64748b;
+        font-size: 0.82rem;
+    }
+
+    .membership-registration-page .application-member__email {
+        overflow-wrap: anywhere;
+    }
+
+    .membership-registration-page .membership-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.4rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        line-height: 1;
+        border: 1px solid transparent;
+        white-space: nowrap;
+    }
+
+    .membership-registration-page .membership-chip--sector {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border-color: #bfdbfe;
+    }
+
+    .membership-registration-page .membership-chip--neutral {
+        background: #f1f5f9;
+        color: #475569;
+        border-color: #cbd5e1;
+    }
+
+    .membership-registration-page .membership-chip--paid {
+        background: #dcfce7;
+        color: #166534;
+        border-color: #86efac;
+    }
+
+    .membership-registration-page .membership-chip--pending {
+        background: #fef3c7;
+        color: #92400e;
+        border-color: #fcd34d;
+    }
+
+    .membership-registration-page .payment-method {
+        display: grid;
+        gap: 0.2rem;
+    }
+
+    .membership-registration-page .payment-method__name {
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .membership-registration-page .payment-method__meta {
+        color: #64748b;
+        font-size: 0.8rem;
+    }
+
+    .membership-registration-page .page-table-actions {
+        display: grid;
+        gap: 0.5rem;
+        justify-items: stretch;
+    }
+
+    .membership-registration-page .page-table-actions form {
+        margin: 0;
+        width: 100%;
+    }
+
+    .membership-registration-page .page-table-actions .btn,
+    .membership-registration-page .queue-proof-cell .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        white-space: nowrap;
+        font-size: 0.75rem;
+        padding: 0.35rem 0.5rem;
+    }
+
+    .membership-registration-page .page-table-actions .btn i {
+        font-size: 0.7rem;
+        margin-right: 0.25rem;
+    }
+
+    .membership-registration-page .page-table-actions .queue-action-btn--compact {
+        width: auto;
+        min-width: 0;
+        max-width: 100%;
+        justify-self: end;
+    }
+
+    .membership-registration-page .proof-actions {
+        display: grid;
+        gap: 0.4rem;
+        justify-items: stretch;
+    }
+
+    .membership-registration-page .registration-queue-table {
+        width: 100%;
+        table-layout: fixed;
+    }
+
+    .membership-registration-page .registration-queue-table th,
+    .membership-registration-page .registration-queue-table td {
+        padding: 0.5rem 0.6rem;
+        vertical-align: middle;
+    }
+
+    .membership-registration-page .registration-queue-table .queue-col-member {
+        width: 17%;
+    }
+
+    .membership-registration-page .registration-queue-table .queue-col-phone {
+        width: 11%;
+    }
+
+    .membership-registration-page .registration-queue-table .queue-col-sector {
+        width: 9%;
+    }
+
+    .membership-registration-page .registration-queue-table .queue-col-farm {
+        width: 8%;
+    }
+
+    .membership-registration-page .registration-queue-table .queue-col-submitted {
+        width: 10%;
+    }
+
+    .membership-registration-page .registration-queue-table .queue-col-workflow {
+        width: 14%;
+    }
+
+    .membership-registration-page .registration-queue-table .queue-col-payment {
+        width: 9%;
+    }
+
+    .membership-registration-page .registration-queue-table .queue-col-proof {
+        width: 11%;
+    }
+
+    .membership-registration-page .registration-queue-table .queue-col-actions {
+        width: 13%;
+    }
+
+    .membership-registration-page .queue-phone,
+    .membership-registration-page .queue-farm-size,
+    .membership-registration-page .queue-submitted-date {
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .membership-registration-page .queue-proof-cell,
+    .membership-registration-page .queue-actions-cell {
+        min-width: 120px;
+    }
+
+    .membership-registration-page .queue-actions-cell {
+        overflow: hidden;
+    }
+
+    .membership-registration-page .queue-proof-cell .text-warning,
+    .membership-registration-page .queue-proof-cell .text-muted {
+        display: inline-block;
+        line-height: 1.35;
+    }
+
+    .membership-registration-page .report-empty {
+        padding: 3rem 1.5rem;
+        color: #475569;
+        font-size: 0.95rem;
+    }
+
+    /* Proof Modal Styles */
+    .proof-modal .modal-dialog {
+        max-width: min(1100px, calc(100vw - 2rem));
+        margin: 1rem auto;
+    }
+
+    .proof-modal .modal-content {
+        min-height: min(80vh, 760px);
+        max-height: calc(100vh - 2rem);
+        border: 1px solid #dbe4ee;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 28px 60px rgba(15, 23, 42, 0.22);
+    }
+
+    .proof-modal .modal-header {
+        border-bottom: 1px solid #e2e8f0;
+        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+        padding: 1rem 1.1rem 0.9rem;
+    }
+
+    .proof-modal .modal-title {
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .proof-modal .modal-body {
+        padding: 0;
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: center;
+        background: #0f172a;
+        overflow: hidden;
+        min-height: min(70vh, 680px);
+    }
+
+    .proof-modal__image {
+        width: 100%;
+        height: min(72vh, 700px);
+        display: block;
+        border: 0;
+    }
+
+    .proof-modal__image {
+        object-fit: contain;
+        background: #020617;
+    }
+
+    .proof-modal__fallback {
+        width: 100%;
+        min-height: min(72vh, 700px);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.9rem;
+        padding: 2rem;
+        text-align: center;
+        color: #e2e8f0;
+        background: #0f172a;
+    }
+
+    .proof-modal__fallback i {
+        color: #38bdf8;
+    }
+
+    .proof-modal__fallback p {
+        max-width: 420px;
+        margin: 0;
+        color: #cbd5e1;
+    }
+
+    @media (max-width: 768px) {
+        .proof-modal .modal-dialog {
+            max-width: calc(100vw - 1rem);
+            margin: 0.5rem auto;
+        }
+
+        .proof-modal .modal-content {
+            max-height: calc(100vh - 1rem);
+            min-height: calc(100vh - 1rem);
+            border-radius: 16px;
+        }
+
+        .proof-modal .modal-body,
+        .proof-modal__image,
+        .proof-modal__fallback {
+            min-height: calc(100vh - 8rem);
+            height: calc(100vh - 8rem);
+        }
+    }
+
+    @media (max-width: 1200px) {
+        .membership-registration-page .page-stat-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .membership-registration-page .page-filter-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .membership-registration-page .registration-queue-table {
+            table-layout: auto;
+        }
+
+        .membership-registration-page .page-table-actions,
+        .membership-registration-page .proof-actions {
+            min-width: 140px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .membership-registration-page .page-stat-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .membership-registration-page .page-table-card__header {
+            flex-direction: column;
+        }
+
+        .membership-registration-page .table-meta {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .membership-registration-page .registration-queue-table {
+            table-layout: auto;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system membership-registration-page">
+    <section class="page-header app-page__header" style="padding-bottom: 0.5rem;">
+        <div class="app-page__heading">
+            <h1 class="app-page__title" style="font-size: 1.25rem; margin-bottom: 0.25rem;">Membership Registration</h1>
+            <p class="app-page__subtitle" style="font-size: 0.85rem;">Manage membership review, survey readiness, and final approvals.</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'create_walkin_member' %}" class="btn btn-sm btn-outline-primary">Walk-in Member</a>
+            <a href="{% url 'members_masterlist' %}" class="btn btn-sm btn-primary">Masterlist</a>
+        </div>
+    </section>
+
+    <section class="page-stat-grid" style="gap: 0.75rem;">
+        <article class="page-stat-card page-stat-card--warning" style="padding: 0.75rem;">
+            <div class="page-stat-card__icon" style="width: 2.5rem; height: 2.5rem; font-size: 0.9rem;"><i class="fas fa-hourglass-half"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label" style="font-size: 0.75rem;">Pending Payment</p>
+                <h2 class="page-stat-card__value" style="font-size: 1.5rem;">{{ stats.pending_payment }}</h2>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--primary" style="padding: 0.75rem;">
+            <div class="page-stat-card__icon" style="width: 2.5rem; height: 2.5rem; font-size: 0.9rem;"><i class="fas fa-wallet"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label" style="font-size: 0.75rem;">Ready for Survey</p>
+                <h2 class="page-stat-card__value" style="font-size: 1.5rem;">{{ stats.ready_for_survey }}</h2>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--primary" style="padding: 0.75rem;">
+            <div class="page-stat-card__icon" style="width: 2.5rem; height: 2.5rem; font-size: 0.9rem;"><i class="fas fa-ruler-combined"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label" style="font-size: 0.75rem;">Survey Completed</p>
+                <h2 class="page-stat-card__value" style="font-size: 1.5rem;">{{ stats.surveyed }}</h2>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--success" style="padding: 0.75rem;">
+            <div class="page-stat-card__icon" style="width: 2.5rem; height: 2.5rem; font-size: 0.9rem;"><i class="fas fa-user-check"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label" style="font-size: 0.75rem;">Approved</p>
+                <h2 class="page-stat-card__value" style="font-size: 1.5rem;">{{ stats.approved }}</h2>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--danger" style="padding: 0.75rem;">
+            <div class="page-stat-card__icon" style="width: 2.5rem; height: 2.5rem; font-size: 0.9rem;"><i class="fas fa-user-xmark"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label" style="font-size: 0.75rem;">Rejected</p>
+                <h2 class="page-stat-card__value" style="font-size: 1.5rem;">{{ stats.rejected }}</h2>
+            </div>
+        </article>
+    </section>
+
+    <section class="page-filter-card page-filter-bar" style="padding: 0.75rem 1rem;">
+        <form method="get">
+            <div class="page-filter-grid">
+                <div>
+                    <label class="form-label" style="font-size: 0.8rem; margin-bottom: 0.25rem;">Search</label>
+                    <input type="text" name="search" class="form-control form-control-sm" placeholder="Name, email, or username" value="{{ search_query }}">
+                </div>
+                <div>
+                    <label class="form-label" style="font-size: 0.8rem; margin-bottom: 0.25rem;">Sector</label>
+                    <select name="sector" class="form-select form-select-sm">
+                        <option value="">All Sectors</option>
+                        {% for sector in sectors %}
+                        <option value="{{ sector.id }}" {% if sector_filter == sector.id|stringformat:"s" %}selected{% endif %}>
+                            {{ sector.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" style="font-size: 0.8rem; margin-bottom: 0.25rem;">Payment Status</label>
+                    <select name="payment_status" class="form-select form-select-sm">
+                        <option value="">All Status</option>
+                        <option value="pending" {% if payment_status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="paid" {% if payment_status_filter == 'paid' %}selected{% endif %}>Paid</option>
+                    </select>
+                </div>
+                <div class="page-filter-actions">
+                    <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+                    <a href="{% url 'registration_dashboard' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                </div>
+            </div>
+
+            <div class="filter-summary" style="margin-top: 0.5rem;">
+                <span class="filter-pill">{{ applications|length }} result{{ applications|length|pluralize }}</span>
+                <span class="filter-pill">
+                    {% if sector_filter %}Sector filtered{% else %}All sectors{% endif %}
+                </span>
+                <span class="filter-pill">
+                    {% if payment_status_filter %}{{ payment_status_filter|title }} payments{% else %}All payment states{% endif %}
+                </span>
+                {% if search_query %}
+                <span class="filter-pill">Search active</span>
+                {% endif %}
+            </div>
+        </form>
+    </section>
+
+    <section class="page-table-card">
+        <div class="page-table-card__header px-3 pt-3 pb-2">
+            <div>
+                <h2 class="page-table-card__title" style="font-size: 1rem; margin-bottom: 0.25rem;">Open Membership Workflow Queue</h2>
+                <p class="page-content-card__text" style="font-size: 0.8rem;">{{ applications|length }} application{{ applications|length|pluralize }} matched.</p>
+            </div>
+            <div class="table-meta" style="padding: 0.6rem 0.8rem; min-width: 160px;">
+                <span class="table-meta__label" style="font-size: 0.7rem;">Action Queue</span>
+                <span class="table-meta__value" style="font-size: 1rem;">{{ applications|length }}</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table page-table mb-0 align-middle registration-queue-table" style="font-size: 0.85rem;">
+                <colgroup>
+                    <col class="queue-col-member">
+                    <col class="queue-col-phone">
+                    <col class="queue-col-sector">
+                    <col class="queue-col-farm">
+                    <col class="queue-col-submitted">
+                    <col class="queue-col-workflow">
+                    <col class="queue-col-payment">
+                    <col class="queue-col-proof">
+                    <col class="queue-col-actions">
+                </colgroup>
+                <thead class="table-light">
+                    <tr>
+                        <th>Member</th>
+                        <th>Phone</th>
+                        <th>Sector</th>
+                        <th>Farm Size</th>
+                        <th>Submitted</th>
+                        <th>Workflow</th>
+                        <th>Payment</th>
+                        <th>Proof</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr>
+                        <td>
+                            <div class="application-member">
+                                <span class="application-member__name" style="font-size: 0.9rem;">{{ app.user.get_full_name|default:app.user.username }}</span>
+                                <span class="application-member__email" style="font-size: 0.75rem;">{{ app.user.email|default:"—" }}</span>
+                            </div>
+                        </td>
+                        <td class="queue-phone">{{ app.user.phone_number|default:"—" }}</td>
+                        <td>
+                            {% if app.sector %}
+                            <span class="membership-chip membership-chip--sector">{{ app.sector.name }}</span>
+                            {% else %}
+                            <span class="membership-chip membership-chip--neutral">Not Set</span>
+                            {% endif %}
+                        </td>
+                        <td class="queue-farm-size">
+                            {% if app.current_farm_size %}
+                                {{ app.current_farm_size|floatformat:2 }} ha
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td class="queue-submitted-date">{{ app.submission_date|date:"M d, Y" }}</td>
+                        <td>
+                            {% if app.workflow_status == 'ready_for_survey' %}
+                            <span class="membership-chip membership-chip--sector">Ready for Survey</span>
+                            {% elif app.workflow_status == 'surveyed' %}
+                            <span class="membership-chip membership-chip--paid">Surveyed</span>
+                            {% else %}
+                            <span class="membership-chip membership-chip--pending">{{ app.workflow_status_label }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if app.payment_status == 'paid' %}
+                            <span class="membership-chip membership-chip--paid">Paid</span>
+                            {% elif app.payment_status == 'pending' %}
+                            <span class="membership-chip membership-chip--pending">Pending</span>
+                            {% else %}
+                            <span class="membership-chip membership-chip--neutral">{{ app.payment_status|title }}</span>
+                            {% endif %}
+                            <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.2rem;">
+                                {% if app.payment_method == 'online' %}Online{% else %}OTC{% endif %}
+                            </div>
+                        </td>
+                        <td class="queue-proof-cell">
+                            {% if app.available_land_proofs or app.valid_id_exists %}
+                                <div class="proof-actions">
+                                    {% for proof in app.available_land_proofs %}
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-outline-secondary proof-modal-btn"
+                                            data-proof-url="{{ proof.safe_url|escape }}"
+                                            data-proof-name="{% if app.available_land_proof_count > 1 %}Proof {{ forloop.counter }}{% else %}Land Proof{% endif %}"
+                                            data-proof-is-image="{% if proof.is_image %}true{% else %}false{% endif %}"
+                                        >
+                                            {% if app.available_land_proof_count > 1 %}Proof {{ forloop.counter }}{% else %}Proof{% endif %}
+                                        </button>
+                                    {% endfor %}
+                                    {% if app.valid_id_document and app.valid_id_exists %}
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-outline-secondary proof-modal-btn"
+                                            data-proof-url="{{ app.valid_id_url|escape }}"
+                                            data-proof-name="Valid ID"
+                                            data-proof-is-image="{% if app.valid_id_is_image %}true{% else %}false{% endif %}"
+                                        >
+                                            Valid ID
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            {% elif app.primary_land_proof and app.primary_land_proof.file_exists %}
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-outline-secondary proof-modal-btn"
+                                    data-proof-url="{{ app.primary_land_proof.safe_url|escape }}"
+                                    data-proof-name="Land Proof"
+                                    data-proof-is-image="{% if app.primary_land_proof.is_image %}true{% else %}false{% endif %}"
+                                >
+                                    View
+                                </button>
+                            {% elif app.land_proof_count or app.valid_id_document %}
+                                <span class="text-warning small fw-semibold">Missing file</span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end queue-actions-cell">
+                            <div class="page-table-actions">
+                                {% if app.workflow_status == 'submitted' and app.payment_status != 'paid' %}
+                                <form method="post" action="{% url 'mark_membership_paid' app.user.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="btn btn-sm btn-success" title="Mark as Paid">
+                                        <i class="fas fa-check-circle"></i>Paid
+                                    </button>
+                                </form>
+                                {% endif %}
+
+                                {% if app.workflow_status == 'surveyed' %}
+                                <form method="post" action="{% url 'finalize_application' app.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-success" title="Finalize Application">
+                                        <i class="fas fa-check-double"></i>Finalize
+                                    </button>
+                                </form>
+                                {% endif %}
+
+                                <a href="{% url 'review_application' app.id %}" class="btn btn-sm btn-outline-secondary{% if app.workflow_status == 'ready_for_survey' %} queue-action-btn--compact{% endif %}" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                    {% if app.workflow_status == 'submitted' and app.payment_status != 'paid' %}
+                                        Review
+                                    {% elif app.workflow_status == 'submitted' %}
+                                        Approve
+                                    {% elif app.workflow_status == 'ready_for_survey' %}
+                                        Survey
+                                    {% elif app.workflow_status == 'surveyed' %}
+                                        Review Survey
+                                    {% else %}
+                                        Details
+                                    {% endif %}
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="report-empty text-center">
+                            No in-progress applications matched the current filters.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- Proof Document Modal -->
+<div class="modal fade proof-modal" id="proofModal" tabindex="-1" aria-labelledby="proofModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="proofModalLabel">Document Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <img id="proofImage" class="proof-modal__image d-none" src="" alt="Proof document">
+                <div id="proofFallback" class="proof-modal__fallback">
+                    <i class="fas fa-file-lines fa-3x"></i>
+                    <h6 class="mb-0">This file opens in a new tab</h6>
+                    <p>PDF and document proofs are available through the button below because browser embedding is blocked by system security settings.</p>
+                    <a id="proofFallbackLink" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm">
+                        <i class="fas fa-up-right-from-square me-2"></i>Open File
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const proofModal = document.getElementById('proofModal');
+    const proofImage = document.getElementById('proofImage');
+    const proofFallback = document.getElementById('proofFallback');
+    const proofFallbackLink = document.getElementById('proofFallbackLink');
+    const proofModalLabel = document.getElementById('proofModalLabel');
+    const imagePattern = /\.(avif|bmp|gif|ico|jpe?g|png|svg|webp)(\?.*)?$/i;
+
+    if (!proofModal || !proofImage || !proofFallback || !proofFallbackLink || !proofModalLabel) {
+        return;
+    }
+
+    if (proofModal.parentElement !== document.body) {
+        document.body.appendChild(proofModal);
+    }
+
+    function resetProofPreview() {
+        proofImage.src = '';
+        proofFallbackLink.href = '#';
+        proofImage.classList.add('d-none');
+        proofFallback.style.display = 'none';
+    }
+
+    function renderProofPreview(proofUrl, isImage) {
+        resetProofPreview();
+
+        if (!proofUrl) {
+            proofFallback.style.display = 'flex';
+            return;
+        }
+
+        proofFallbackLink.href = proofUrl;
+
+        if (isImage === true) {
+            proofImage.src = proofUrl;
+            proofImage.classList.remove('d-none');
+            return;
+        }
+
+        if (imagePattern.test(proofUrl)) {
+            proofImage.src = proofUrl;
+            proofImage.classList.remove('d-none');
+            return;
+        }
+
+        proofFallback.style.display = 'flex';
+    }
+
+    // Handle all proof modal buttons
+    document.querySelectorAll('.proof-modal-btn').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const proofUrl = this.getAttribute('data-proof-url');
+            const proofName = this.getAttribute('data-proof-name') || 'Document Preview';
+            const isImage = this.getAttribute('data-proof-is-image') === 'true';
+
+            proofModalLabel.textContent = proofName;
+
+            renderProofPreview(proofUrl, isImage);
+
+            const modal = bootstrap.Modal.getOrCreateInstance(proofModal);
+            modal.show();
+        });
+    });
+
+    // Clear preview when modal is closed
+    proofModal.addEventListener('hidden.bs.modal', function() {
+        resetProofPreview();
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,672 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if action == 'Create' %}Schedule Rice Mill Appointment{% else %}Edit Rice Mill Appointment{% endif %}{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/availability-organizer.css' %}" rel="stylesheet">
+<style>
+:root {
+    --walkin-ink: #0f172a;
+    --walkin-muted: #64748b;
+    --walkin-line: #dbe4ee;
+    --walkin-soft: #f8fbff;
+    --walkin-accent: #0f766e;
+    --walkin-accent-soft: rgba(15, 118, 110, 0.08);
+}
+
+.ricemill-form-page .app-page__header {
+    margin-bottom: 1.2rem;
+}
+
+.ricemill-form-shell,
+.ricemill-sidebar-card {
+    border: 1px solid var(--walkin-line);
+    border-radius: 22px;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+}
+
+.ricemill-form-shell .card-body,
+.ricemill-sidebar-card .card-body {
+    padding: 1.2rem;
+}
+
+.ricemill-form-page .form-label {
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    color: var(--walkin-ink);
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.ricemill-form-page .form-control,
+.ricemill-form-page .form-select {
+    border: 1px solid var(--walkin-line);
+    border-radius: 14px;
+    color: var(--walkin-ink);
+}
+
+.ricemill-form-page .form-control:focus,
+.ricemill-form-page .form-select:focus {
+    border-color: var(--walkin-accent);
+    box-shadow: 0 0 0 0.25rem var(--walkin-accent-soft);
+}
+
+.ricemill-inline-note {
+    margin-top: 0.9rem;
+    padding: 0.95rem 1rem;
+    border-radius: 18px;
+    background: var(--walkin-accent-soft);
+    border: 1px solid var(--walkin-line);
+    color: var(--walkin-ink);
+}
+
+.ricemill-inline-note strong {
+    color: var(--walkin-ink);
+    font-weight: 700;
+}
+
+.ricemill-estimate-box,
+.ricemill-window-box {
+    background: var(--walkin-soft);
+    border: 1px solid var(--walkin-line);
+    border-radius: 18px;
+    padding: 0.9rem 1rem;
+    min-height: 100%;
+}
+
+.ricemill-estimate-value {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--walkin-ink);
+}
+
+.ricemill-schedule-list .ricemill-schedule-item {
+    border: 1px solid var(--walkin-line);
+    border-radius: 18px;
+    padding: 0.85rem 0.95rem;
+    background: #fff;
+}
+
+.ricemill-schedule-list .ricemill-schedule-item + .ricemill-schedule-item {
+    margin-top: 0.75rem;
+}
+
+.member-autocomplete-results {
+    z-index: 30;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system ricemill-form-page">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <div class="page-header__eyebrow">
+                <i class="fas fa-bowl-rice me-1"></i> Rice Mill Service
+            </div>
+            <h1 class="app-page__title">{% if action == 'Create' %}Schedule Rice Mill Appointment{% else %}Edit Rice Mill Appointment{% endif %}</h1>
+            <p class="app-page__subtitle mt-1 mb-0">Choose your service date online. You may arrive anytime during milling hours on that day, and the final bill will be based on the actual milled kilos recorded after processing.</p>
+            <div class="ricemill-inline-note">
+                <strong>Simple booking:</strong> users only choose a service date and the number of sacks. BUFIA staff will record the final weight after milling.
+            </div>
+        </div>
+        <div class="app-page__actions d-flex gap-2">
+            <a href="{% url 'machines:ricemill_appointment_list' %}" class="btn btn-outline-secondary app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>Back to List
+            </a>
+        </div>
+    </section>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card ricemill-form-shell">
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors and machine %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        {% if not machine %}
+                        <div class="alert alert-warning mb-4">
+                            <strong>No rice mill is configured yet.</strong> Please ask an administrator to add a machine with type <code>Rice Mill</code> first.
+                        </div>
+                        {% endif %}
+
+                        <div class="row g-3">
+                            {% if form.is_admin_booking %}
+                            <div class="col-md-6">
+                                <label for="{{ form.booking_source.id_for_label }}" class="form-label">Milling Source</label>
+                                {{ form.booking_source }}
+                                <small id="ricemillSourceHelp" class="text-muted d-block mt-2">
+                                    Use <strong>BUFIA Rice Share</strong> for internal harvest-share milling that should appear only in BUFIA reports.
+                                </small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Rice Mill</label>
+                                <input type="text" class="form-control" value="{{ machine.name|default:'No rice mill configured' }}" readonly>
+                                {{ form.machine }}
+                            </div>
+                            {% else %}
+                            {{ form.booking_source }}
+                            <div class="col-12">
+                                <label class="form-label">Rice Mill</label>
+                                <input type="text" class="form-control" value="{{ machine.name|default:'No rice mill configured' }}" readonly>
+                                {{ form.machine }}
+                            </div>
+                            {% endif %}
+                            <div class="col-md-6">
+                                <label class="form-label">{% if form.is_admin_booking %}Farmer / Renter Name{% else %}Farmer Name{% endif %}</label>
+                                {{ form.selected_member_id }}
+                                <div class="position-relative">
+                                    {{ form.farmer_name }}
+                                    {% if form.is_admin_booking %}
+                                    <div id="ricemillMemberSuggestions" class="member-autocomplete-results list-group position-absolute w-100 shadow-sm" style="display:none;"></div>
+                                    {% endif %}
+                                </div>
+                                {% if form.is_admin_booking %}
+                                <div class="mt-2 d-flex align-items-center gap-2">
+                                    <span id="ricemillMemberBadge" class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Type to search</span>
+                                    <small class="text-muted">Select a member for Member Milling, or switch to Non-member Milling for walk-ins.</small>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{% if form.is_admin_booking %}Contact Number{% else %}Farm Location{% endif %}</label>
+                                {% if form.is_admin_booking %}
+                                {{ form.farmer_contact_number }}
+                                {% else %}
+                                {{ form.farm_location }}
+                                {% endif %}
+                            </div>
+                            {% if form.is_admin_booking %}
+                            <div class="col-12">
+                                <label class="form-label">Address / Farm Location</label>
+                                {{ form.farm_location }}
+                            </div>
+                            {% endif %}
+                            <div class="col-md-6">
+                                <label for="{{ form.appointment_date.id_for_label }}" class="form-label">Service Date</label>
+                                {{ form.appointment_date }}
+                                {% for error in form.appointment_date.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Arrival Window</label>
+                                <div class="ricemill-window-box">Come anytime between 8:00 AM and 6:00 PM on your selected date.</div>
+                                <small class="text-muted">No exact time slot selection is required for rice mill scheduling.</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.sacks.id_for_label }}" class="form-label">Number of Sacks</label>
+                                {{ form.sacks }}
+                                {% for error in form.sacks.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.payment_method.id_for_label }}" class="form-label">Payment Method</label>
+                                {{ form.payment_method }}
+                                <small id="ricemillPaymentHelp" class="text-muted d-block mt-2">
+                                    Rice mill bookings use <strong>Over the Counter</strong> payment after BUFIA finalizes the processed weight.
+                                </small>
+                                {% for error in form.payment_method.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <!-- Estimated Weight field removed as requested -->
+                            <div class="col-12">
+                                <label for="{{ form.notes.id_for_label }}" class="form-label">Notes</label>
+                                {{ form.notes }}
+                                {% for error in form.notes.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary" {% if not machine %}disabled{% endif %}>
+                                {% if action == 'Create' %}Submit Booking Request{% else %}Update Booking Request{% endif %}
+                            </button>
+                            <a href="{% url 'machines:ricemill_appointment_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card ricemill-sidebar-card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Booking Notes</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0 ps-3">
+                        <li>Pick your preferred service date online.</li>
+                        <li>Arrive anytime during operating hours on that date.</li>
+                        <li>BUFIA staff will process your rice and record the final kilos.</li>
+                        <li>Payment is settled over the counter once BUFIA finalizes the processed weight.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card ricemill-sidebar-card">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                        <h5 class="mb-0">Current Schedule</h5>
+                        <button type="button" id="openRiceMillAvailabilityOrganizer" class="btn btn-outline-success btn-sm availability-organizer-trigger">
+                            <i class="fas fa-calendar-check"></i>Availability Organizer
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body ricemill-schedule-list">
+                    <div id="availabilityList" data-events='{{ calendar_events_json|default:"[]"|escapejs }}'></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/member-autocomplete.js' %}"></script>
+<script src="{% static 'js/availability-organizer.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    {% if form.is_admin_booking %}
+    BufiaMemberAutocomplete.init({
+        endpoint: "{% url 'machines:member_autocomplete' %}",
+        nameInputId: "id_farmer_name",
+        selectedMemberId: "id_selected_member_id",
+        contactInputId: "id_farmer_contact_number",
+        addressInputId: "id_farm_location",
+        resultsId: "ricemillMemberSuggestions",
+        badgeId: "ricemillMemberBadge"
+    });
+
+    const farmerNameInput = document.getElementById('id_farmer_name');
+    const selectedMemberInput = document.getElementById('id_selected_member_id');
+    const paymentMethodSelect = document.getElementById('id_payment_method');
+    const paymentHelp = document.getElementById('ricemillPaymentHelp');
+    const bookingSourceSelect = document.getElementById('id_booking_source');
+    const contactInput = document.getElementById('id_farmer_contact_number');
+    const addressInput = document.getElementById('id_farm_location');
+    const memberBadge = document.getElementById('ricemillMemberBadge');
+
+    function syncPaymentMethodOptions() {
+        if (!paymentMethodSelect) {
+            return;
+        }
+
+        const isBufiaRiceShare = Boolean(bookingSourceSelect && bookingSourceSelect.value === 'bufia_rice_share');
+        const isNonMember = Boolean(bookingSourceSelect && bookingSourceSelect.value === 'non_member');
+        const hasSelectedMember = Boolean(selectedMemberInput && selectedMemberInput.value);
+        paymentMethodSelect.value = 'face_to_face';
+
+        if (isBufiaRiceShare) {
+            if (paymentHelp) {
+                paymentHelp.textContent = 'BUFIA Rice Share bookings are internal and always use over-the-counter payment for report costing.';
+            }
+        } else if (isNonMember) {
+            if (paymentHelp) {
+                paymentHelp.textContent = 'Non-member rice mill bookings use over-the-counter payment and stay separate from the member list.';
+            }
+        } else if (!hasSelectedMember) {
+            if (paymentHelp) {
+                paymentHelp.textContent = 'Choose a verified member for Member Milling bookings.';
+            }
+        } else if (paymentHelp) {
+            paymentHelp.textContent = 'Rice mill bookings use over-the-counter payment after BUFIA finalizes the processed weight.';
+        }
+    }
+
+    function syncBookingSourceFields() {
+        if (!bookingSourceSelect || !farmerNameInput) {
+            syncPaymentMethodOptions();
+            return;
+        }
+
+        const isBufiaRiceShare = bookingSourceSelect.value === 'bufia_rice_share';
+        const isNonMember = bookingSourceSelect.value === 'non_member';
+        if (isBufiaRiceShare) {
+            farmerNameInput.value = 'BUFIA Rice Share';
+            farmerNameInput.readOnly = true;
+            farmerNameInput.style.backgroundColor = '#f8f9fa';
+            if (selectedMemberInput) {
+                selectedMemberInput.value = '';
+            }
+            if (memberBadge) {
+                memberBadge.textContent = 'Internal booking';
+            }
+            if (contactInput) {
+                contactInput.value = '';
+                contactInput.readOnly = true;
+                contactInput.style.backgroundColor = '#f8f9fa';
+            }
+            if (addressInput) {
+                addressInput.value = 'BUFIA Harvest Share';
+                addressInput.readOnly = true;
+                addressInput.style.backgroundColor = '#f8f9fa';
+            }
+        } else if (isNonMember) {
+            if (farmerNameInput.value === 'BUFIA Rice Share') {
+                farmerNameInput.value = '';
+            }
+            farmerNameInput.readOnly = false;
+            farmerNameInput.style.backgroundColor = '';
+            if (selectedMemberInput) {
+                selectedMemberInput.value = '';
+            }
+            if (memberBadge) {
+                memberBadge.textContent = 'Walk-in / Non-member';
+            }
+            if (contactInput) {
+                contactInput.readOnly = false;
+                contactInput.style.backgroundColor = '';
+            }
+            if (addressInput) {
+                if (addressInput.value === 'BUFIA Harvest Share') {
+                    addressInput.value = '';
+                }
+                addressInput.readOnly = false;
+                addressInput.style.backgroundColor = '';
+            }
+        } else {
+            if (farmerNameInput.value === 'BUFIA Rice Share') {
+                farmerNameInput.value = '';
+            }
+            farmerNameInput.readOnly = false;
+            farmerNameInput.style.backgroundColor = '';
+            if (memberBadge) {
+                memberBadge.textContent = selectedMemberInput && selectedMemberInput.value ? 'Member linked' : 'Type to search';
+            }
+            if (contactInput) {
+                if (contactInput.value === '') {
+                    contactInput.value = '';
+                }
+                contactInput.readOnly = false;
+                contactInput.style.backgroundColor = '';
+            }
+            if (addressInput) {
+                if (addressInput.value === 'BUFIA Harvest Share') {
+                    addressInput.value = '';
+                }
+                addressInput.readOnly = false;
+                addressInput.style.backgroundColor = '';
+            }
+        }
+        syncPaymentMethodOptions();
+    }
+
+    syncBookingSourceFields();
+
+    if (farmerNameInput) {
+        farmerNameInput.addEventListener('member-autocomplete:change', syncPaymentMethodOptions);
+        farmerNameInput.addEventListener('member-autocomplete:change', syncBookingSourceFields);
+        farmerNameInput.addEventListener('input', syncPaymentMethodOptions);
+    }
+    if (bookingSourceSelect) {
+        bookingSourceSelect.addEventListener('change', syncBookingSourceFields);
+    }
+    {% endif %}
+    const availabilityList = document.getElementById('availabilityList');
+    const organizerButton = document.getElementById('openRiceMillAvailabilityOrganizer');
+    const dateField = document.getElementById('id_appointment_date');
+    const sacksField = document.querySelector('input[name="sacks"]');
+    const estimateField = document.getElementById('bookingEstimate');
+    const shouldOpenOrganizerOnLoad = false; // Rice mill doesn't block dates, so no need to auto-open organizer
+    let lastRiceConflictDate = '';
+
+    let events = [];
+    try {
+        events = JSON.parse(availabilityList?.dataset.events || '[]');
+    } catch (error) {
+        events = [];
+    }
+
+    if (availabilityList) {
+        const upcoming = [...new Map(events.map((event) => [event.start, event])).values()]
+            .sort((a, b) => a.start.localeCompare(b.start))
+            .slice(0, 7);
+
+        if (!upcoming.length) {
+            availabilityList.innerHTML = `
+                <div class="ricemill-schedule-item">
+                    <div class="fw-semibold text-success">Open schedule</div>
+                    <small class="text-muted">No pending or approved rice mill bookings are listed yet.</small>
+                </div>
+            `;
+        } else {
+            availabilityList.innerHTML = upcoming.map((event) => {
+                const appointmentCount = event.appointment_count || 1;
+                const completedCount = event.completed_count || 0;
+                const ongoingCount = event.ongoing_count || 0;
+                const statusLabel = event.status_label || 'Scheduled';
+                
+                // Determine badge color based on status
+                let badgeClass = 'bg-primary';
+                if (statusLabel.includes('Finished')) {
+                    badgeClass = 'bg-success';
+                } else if (statusLabel.includes('Ongoing')) {
+                    badgeClass = 'bg-info';
+                }
+                
+                return `
+                    <div class="ricemill-schedule-item">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="fw-semibold">${new Date(event.start + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
+                            <span class="badge ${badgeClass}">${appointmentCount} Appointment${appointmentCount > 1 ? 's' : ''}</span>
+                        </div>
+                        <small class="text-muted d-block mb-2">${event.booked_by || 'Reserved booking'}</small>
+                        <div class="d-flex gap-2 flex-wrap">
+                            ${completedCount > 0 ? `<span class="badge bg-success-subtle text-success border border-success-subtle">${completedCount} Finished</span>` : ''}
+                            ${ongoingCount > 0 ? `<span class="badge bg-warning-subtle text-warning border border-warning-subtle">${ongoingCount} Ongoing</span>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    }
+
+    function toLocalDateKey(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    function normalizeDateValue(value) {
+        if (!value) {
+            return '';
+        }
+        const raw = String(value).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+            return raw;
+        }
+        const parsed = new Date(raw);
+        if (!Number.isNaN(parsed.getTime())) {
+            return toLocalDateKey(parsed);
+        }
+        return raw;
+    }
+
+    function formatDateLabel(dateStr) {
+        if (!dateStr) {
+            return 'No date selected';
+        }
+        const [year, month, day] = dateStr.split('-').map(Number);
+        const date = new Date(year, (month || 1) - 1, day || 1);
+        return date.toLocaleDateString('en-US', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+        });
+    }
+
+    function getBlockedDateSet() {
+        // Rice mill can handle multiple appointments per day, so no dates are actually blocked
+        // This function is kept for compatibility but returns an empty set
+        return new Set();
+    }
+
+    function getSuggestedOpenDates(limit = 7) {
+        // Since rice mill doesn't block dates, show upcoming dates with appointment info
+        const suggestions = [];
+        const selectedDate = normalizeDateValue(dateField?.value);
+        const cursor = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+        
+        // Get dates that have appointments for informational purposes
+        const datesWithAppointments = new Map();
+        events.forEach((event) => {
+            const start = normalizeDateValue(typeof event.start === 'string' ? event.start.split('T')[0] : event.start);
+            if (start) {
+                datesWithAppointments.set(start, event);
+            }
+        });
+
+        for (let dayOffset = 0; dayOffset < 45 && suggestions.length < limit; dayOffset += 1) {
+            const candidate = new Date(cursor);
+            candidate.setDate(cursor.getDate() + dayOffset);
+            const key = toLocalDateKey(candidate);
+            
+            const existingEvent = datesWithAppointments.get(key);
+            if (existingEvent) {
+                const count = existingEvent.appointment_count || 1;
+                const completed = existingEvent.completed_count || 0;
+                const ongoing = existingEvent.ongoing_count || 0;
+                
+                suggestions.push({
+                    title: formatDateLabel(key),
+                    text: `${count} existing appointment${count > 1 ? 's' : ''} (${completed} finished, ${ongoing} ongoing). Rice mill can handle multiple bookings per day.`,
+                    badge: `${count} Scheduled`,
+                    tone: 'info',
+                });
+            } else {
+                suggestions.push({
+                    title: formatDateLabel(key),
+                    text: 'No appointments scheduled yet. Rice mill is available for booking.',
+                    badge: 'Available',
+                    tone: 'success',
+                });
+            }
+        }
+        return suggestions;
+    }
+
+    function getScheduledDatesSummary(limit = 7) {
+        const dateMap = new Map();
+        
+        events.forEach((event) => {
+            const start = normalizeDateValue(typeof event.start === 'string' ? event.start.split('T')[0] : event.start);
+            if (start) {
+                if (!dateMap.has(start)) {
+                    dateMap.set(start, {
+                        date: start,
+                        count: event.appointment_count || 1,
+                        completed: event.completed_count || 0,
+                        ongoing: event.ongoing_count || 0,
+                        customers: event.booked_by || 'Reserved',
+                        status: event.status_label || 'Scheduled'
+                    });
+                }
+            }
+        });
+        
+        return Array.from(dateMap.values())
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .slice(0, limit)
+            .map((info) => {
+                const statusText = info.completed > 0 && info.ongoing > 0
+                    ? `${info.completed} Finished, ${info.ongoing} Ongoing`
+                    : info.completed > 0
+                    ? `${info.completed} Finished`
+                    : `${info.ongoing} Ongoing`;
+                    
+                return {
+                    title: formatDateLabel(info.date),
+                    text: `${info.count} appointment${info.count > 1 ? 's' : ''} - ${statusText}<br><small class="text-muted">Customers: ${info.customers}</small><br><small class="text-success">✓ You can still book this date - rice mill handles multiple appointments</small>`,
+                    badge: `${info.count} Scheduled`,
+                    tone: 'info',
+                };
+            });
+    }
+
+    function openRiceMillAvailabilityOrganizer() {
+        const selectedDate = normalizeDateValue(dateField?.value);
+        const scheduledDates = getScheduledDatesSummary();
+        const upcomingDates = getSuggestedOpenDates();
+        
+        // Check if selected date has existing appointments (but it's not blocked)
+        const selectedDateInfo = events.find(e => normalizeDateValue(e.start) === selectedDate);
+        const hasExistingAppointments = Boolean(selectedDateInfo);
+
+        BufiaAvailabilityOrganizer.show({
+            title: 'Rice Mill Availability Organizer',
+            subtitle: 'Rice mill can handle multiple appointments per day. View existing bookings for planning purposes.',
+            summaryTitle: hasExistingAppointments ? 'Selected date has existing appointments' : 'Plan your rice mill appointment',
+            summaryText: selectedDate
+                ? hasExistingAppointments
+                    ? `${formatDateLabel(selectedDate)} already has ${selectedDateInfo.appointment_count || 1} appointment(s), but you can still book this date. The rice mill can process multiple customers throughout the day.`
+                    : `${formatDateLabel(selectedDate)} has no appointments yet. You can book this date.`
+                : 'Select a date to see existing appointments and plan your visit accordingly.',
+            summaryTone: 'info',
+            sections: [
+                {
+                    title: 'Selected Date',
+                    html: BufiaAvailabilityOrganizer.itemList([{
+                        title: formatDateLabel(selectedDate),
+                        text: hasExistingAppointments 
+                            ? `${selectedDateInfo.appointment_count} existing appointment(s). Rice mill can handle your booking too.`
+                            : 'No appointments scheduled. Rice mill is available.',
+                        badge: hasExistingAppointments ? `${selectedDateInfo.appointment_count} Scheduled` : 'Available',
+                        tone: 'info',
+                    }]),
+                },
+                {
+                    title: 'Upcoming Dates',
+                    html: BufiaAvailabilityOrganizer.itemList(upcomingDates),
+                },
+                {
+                    title: 'Dates with Existing Appointments',
+                    html: scheduledDates.length > 0 
+                        ? BufiaAvailabilityOrganizer.itemList(scheduledDates)
+                        : '<p class="text-muted mb-0">No appointments scheduled in the near future.</p>',
+                },
+            ],
+        });
+    }
+
+    if (organizerButton) {
+        organizerButton.addEventListener('click', openRiceMillAvailabilityOrganizer);
+    }
+
+    if (dateField) {
+        dateField.addEventListener('change', function () {
+            // Date changed - no need to show organizer automatically since rice mill handles multiple appointments
+            // Users can click the organizer button if they want to see existing appointments
+        });
+    }
+
+    if (shouldOpenOrganizerOnLoad) {
+        openRiceMillAvailabilityOrganizer();
+    }
+
+    function renderEstimate() {
+        if (!estimateField || !sacksField) {
+            return;
+        }
+        const sacks = parseFloat(sacksField.value || '0');
+        const estimatedWeight = sacks > 0 ? sacks * 40 : 0;
+        estimateField.textContent = `${estimatedWeight.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg`;
+    }
+
+    if (sacksField) {
+        sacksField.addEventListener('input', renderEstimate);
+    }
+    renderEstimate();
+});
+</script>
+{% endblock %}

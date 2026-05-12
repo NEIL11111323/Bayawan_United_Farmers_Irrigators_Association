@@ -1,0 +1,1057 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if membership %}Update{% else %}Submit{% endif %} Membership Application - BUFIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .membership-form-container {
+        max-width: 1220px;
+        margin: 1.35rem auto 2rem;
+        padding: 0 1.1rem 1.5rem;
+    }
+
+    .membership-form-page .app-page__header {
+        margin-bottom: 1.1rem;
+    }
+
+    .membership-form-page .app-page__title {
+        font-size: clamp(1.75rem, 2.2vw, 2.3rem);
+        letter-spacing: -0.03em;
+    }
+
+    .membership-form-page .app-page__subtitle {
+        max-width: 760px;
+        color: #64748b;
+    }
+
+    .membership-form-page .app-page__actions {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .form-card {
+        background: white;
+        border-radius: 24px;
+        box-shadow: 0 20px 48px rgba(15, 23, 42, 0.08);
+        overflow: hidden;
+        margin-bottom: 1.25rem;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .form-header {
+        background:
+            radial-gradient(circle at top right, rgba(15, 118, 110, 0.08), transparent 34%),
+            linear-gradient(135deg, #f7fffb 0%, #ffffff 55%, #f8fbff 100%);
+        color: #212529;
+        padding: 1.55rem 1.65rem 1.35rem;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .form-hero {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .form-header h1 {
+        margin: 0 0 0.5rem 0;
+        font-size: 1.85rem;
+        font-weight: 800;
+        color: #102542;
+        letter-spacing: -0.03em;
+    }
+
+    .form-header p {
+        margin: 0;
+        color: #64748b;
+        font-weight: 400;
+        max-width: 680px;
+    }
+
+    .form-hero__meta {
+        display: flex;
+        gap: 0.55rem;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .form-hero__chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.5rem 0.8rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        color: #334155;
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    .form-body {
+        padding: 1.45rem 1.5rem 1.6rem;
+    }
+
+    .form-section {
+        margin-bottom: 1.45rem;
+        background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 20px;
+        padding: 1.15rem 1.15rem 0.35rem;
+    }
+
+    .section-title {
+        font-size: 1rem;
+        font-weight: 800;
+        color: #102542;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        display: flex;
+        align-items: center;
+    }
+
+    .section-title i {
+        margin-right: 0.75rem;
+        width: 30px;
+        height: 30px;
+        background: rgba(15, 118, 110, 0.12);
+        color: #0f766e;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+    }
+
+    .form-label {
+        font-weight: 700;
+        color: #495057;
+        margin-bottom: 0.5rem;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    .form-label .required {
+        color: var(--danger);
+        margin-left: 0.25rem;
+    }
+
+    .form-control, .form-select {
+        border-radius: 12px;
+        border: 1px solid #d7dee7;
+        padding: 0.82rem 1rem;
+        transition: all 0.3s ease;
+        min-height: 48px;
+        box-shadow: none;
+        background: #fbfdff;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #0f766e;
+        box-shadow: 0 0 0 0.25rem rgba(15, 118, 110, 0.12);
+    }
+
+    .btn-submit {
+        background: #0f766e;
+        color: white;
+        padding: 0.82rem 2.2rem;
+        font-size: 0.95rem;
+        font-weight: 700;
+        border-radius: 10px;
+        border: none;
+        transition: all 0.2s ease;
+    }
+
+    .btn-submit:hover {
+        background: #0b5f57;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .btn-cancel {
+        background: transparent;
+        color: #475569;
+        padding: 0.82rem 1.8rem;
+        font-size: 0.95rem;
+        font-weight: 700;
+        border-radius: 10px;
+        border: 1px solid #d7dee7;
+        transition: all 0.2s ease;
+    }
+
+    .btn-cancel:hover {
+        background: #f8f9fa;
+        border-color: #adb5bd;
+        color: #495057;
+    }
+
+    .info-box {
+        background: linear-gradient(180deg, #f3fffb 0%, #eefbf6 100%);
+        border: 1px solid rgba(15, 118, 110, 0.18);
+        padding: 1rem 1.05rem;
+        border-radius: 16px;
+        margin-bottom: 1rem;
+        color: #495057;
+    }
+
+    .info-box i {
+        color: #0f766e;
+        margin-right: 0.5rem;
+    }
+
+    .quick-note-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.85rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .quick-note-card {
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 16px;
+        padding: 0.95rem 1rem;
+        background: #fff;
+        min-height: 100%;
+    }
+
+    .quick-note-card__label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-bottom: 0.45rem;
+        color: #0f766e;
+        font-size: 0.76rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    .quick-note-card p {
+        margin: 0;
+        color: #475569;
+        line-height: 1.55;
+        font-size: 0.94rem;
+    }
+
+    .membership-fee-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding: 0.95rem 1rem;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #f5fbff 0%, #eef7ff 100%);
+        border: 1px solid rgba(13, 110, 253, 0.16);
+        margin-bottom: 1rem;
+    }
+
+    .membership-fee-banner__eyebrow {
+        font-size: 0.76rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #0d6efd;
+        margin-bottom: 0.2rem;
+    }
+
+    .membership-fee-banner__title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+        color: #102542;
+    }
+
+    .membership-fee-banner__amount {
+        font-size: 1.35rem;
+        font-weight: 900;
+        color: #0d6efd;
+    }
+
+    .document-upload-card {
+        border: 1px dashed rgba(15, 118, 110, 0.3);
+        border-radius: 18px;
+        padding: 1rem 1rem 0.9rem;
+        background: linear-gradient(180deg, #f8fffd 0%, #ffffff 100%);
+    }
+
+    .document-upload-card__title {
+        margin: 0 0 0.35rem;
+        color: #102542;
+        font-size: 0.98rem;
+        font-weight: 800;
+    }
+
+    .document-upload-card__text {
+        margin: 0 0 0.85rem;
+        color: #64748b;
+        line-height: 1.55;
+        font-size: 0.92rem;
+    }
+
+    .document-upload-card__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+        margin-top: 0.8rem;
+    }
+
+    .note-surface {
+        padding: 1rem 1.1rem;
+        border-radius: 16px;
+        border: 1px solid #dbe7f1;
+        background: #f8fbff;
+        color: #334155;
+        line-height: 1.6;
+    }
+
+    .note-surface--success {
+        border-color: #ccebdc;
+        background: #edf9f2;
+    }
+
+    .note-surface--warning {
+        border-color: #f3dfb3;
+        background: #fff8e8;
+    }
+
+    .document-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.45rem 0.75rem;
+        border-radius: 999px;
+        background: #eff6ff;
+        border: 1px solid rgba(59, 130, 246, 0.16);
+        color: #1d4ed8;
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    .document-preview {
+        margin-top: 0.95rem;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 18px;
+        padding: 0.85rem;
+        background: #ffffff;
+    }
+
+    .document-preview img {
+        display: block;
+        width: 100%;
+        max-height: 280px;
+        object-fit: contain;
+        border-radius: 14px;
+        background: #f8fafc;
+    }
+
+    .document-preview__actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-top: 0.75rem;
+    }
+
+    .document-preview__name {
+        color: #334155;
+        font-size: 0.9rem;
+        font-weight: 700;
+        word-break: break-word;
+    }
+
+    .document-source-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .document-source-card {
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 14px;
+        padding: 0.85rem;
+        background: #ffffff;
+    }
+
+    .document-source-card__title {
+        display: block;
+        margin-bottom: 0.45rem;
+        color: #102542;
+        font-size: 0.82rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    .document-source-card__hint {
+        margin-top: 0.45rem;
+        color: #64748b;
+        font-size: 0.78rem;
+        line-height: 1.45;
+    }
+
+    .document-remove-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: #b45309;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    .document-remove-toggle input {
+        margin: 0;
+    }
+
+    .payment-option-card .btn-outline-primary,
+    .payment-option-card .btn-outline-success {
+        border-width: 2px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border-radius: 16px;
+        padding: 1rem 1rem;
+        min-height: 112px;
+    }
+
+    .payment-option-card .btn-check {
+        position: absolute;
+        clip: rect(0,0,0,0);
+        pointer-events: none;
+    }
+
+    .payment-option-card .btn-check:checked + label {
+        background-color: #0f766e !important;
+        color: white !important;
+        border-color: #0f766e !important;
+    }
+
+    .payment-option-card .btn-check:checked + label.btn-outline-primary {
+        background-color: #0d6efd !important;
+        border-color: #0d6efd !important;
+    }
+
+    .payment-option-card .btn-check:checked + label i,
+    .payment-option-card .btn-check:checked + label h5 {
+        color: white !important;
+    }
+
+    .payment-option-card h5 {
+        font-size: 1rem;
+        font-weight: 800;
+        color: #212529;
+    }
+
+    .payment-option-card p {
+        margin-bottom: 0;
+    }
+
+    .form-section .row + .row {
+        margin-top: 0.25rem !important;
+    }
+
+    .alert {
+        border-radius: 14px;
+        font-weight: 400;
+        border-width: 1px;
+    }
+
+    .alert-info {
+        background-color: #e9f7f2;
+        border-color: #1DBC60;
+        color: #495057;
+    }
+
+    .alert-primary {
+        background-color: #e7f3ff;
+        border-color: #0d6efd;
+        color: #495057;
+    }
+
+    .alert-success {
+        background-color: #e9f7f2;
+        border-color: #1DBC60;
+        color: #495057;
+    }
+
+    .membership-form-page .breadcrumb {
+        background: transparent;
+        margin-bottom: 1rem;
+        padding: 0;
+    }
+
+    .membership-form-page .breadcrumb-item,
+    .membership-form-page .breadcrumb-item a {
+        color: #64748b;
+        font-size: 0.88rem;
+        text-decoration: none;
+    }
+
+    .membership-form-page .breadcrumb-item a {
+        color: #0f766e;
+        font-weight: 700;
+    }
+
+    .membership-form-page .row.g-3 > [class*="col-"],
+    .membership-form-page .row.g-4 > [class*="col-"] {
+        margin-bottom: 0.15rem;
+    }
+
+    @media (max-width: 991.98px) {
+        .quick-note-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .membership-form-container {
+            padding: 0 0.75rem 1.25rem;
+        }
+
+        .form-header,
+        .form-body {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        .form-header h1 {
+            font-size: 1.5rem;
+        }
+
+        .form-section {
+            padding-left: 0.9rem;
+            padding-right: 0.9rem;
+        }
+
+        .membership-fee-banner {
+            align-items: flex-start;
+        }
+
+        .d-flex.justify-content-between.align-items-center.mt-4.pt-4.border-top {
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 0.75rem;
+        }
+
+        .btn-submit,
+        .btn-cancel {
+            width: 100%;
+        }
+
+        .document-source-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const onlinePayment = document.getElementById('online_payment');
+        const faceToFace = document.getElementById('face_to_face');
+        const onlineInstructions = document.getElementById('onlineInstructions');
+        const faceToFaceInstructions = document.getElementById('faceToFaceInstructions');
+        
+        function updateInstructions() {
+            if (!onlinePayment || !faceToFace || !onlineInstructions || !faceToFaceInstructions) {
+                return;
+            }
+
+            if (onlinePayment.checked) {
+                onlineInstructions.classList.remove('d-none');
+                faceToFaceInstructions.classList.add('d-none');
+            } else {
+                onlineInstructions.classList.add('d-none');
+                faceToFaceInstructions.classList.remove('d-none');
+            }
+        }
+        
+        updateInstructions();
+        onlinePayment.addEventListener('change', updateInstructions);
+        faceToFace.addEventListener('change', updateInstructions);
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system membership-form-page membership-form-container">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'profile' %}">Profile</a></li>
+            <li class="breadcrumb-item active">
+                {% if user.membership_rejected_reason %}
+                Resubmit Membership Application
+                {% elif membership %}
+                Update Membership Application
+                {% else %}
+                Submit Membership Application
+                {% endif %}
+            </li>
+        </ol>
+    </nav>
+    
+    <div class="form-card">
+        <div class="form-header">
+            <div class="form-hero">
+                <div>
+                    <h1><i class="fas fa-file-signature me-2"></i>
+                        {% if user.membership_rejected_reason %}
+                        Resubmit Membership Application
+                        {% elif membership %}
+                        Update Membership Application
+                        {% else %}
+                        Submit Membership Application
+                        {% endif %}
+                    </h1>
+                    <p>Complete the form below to 
+                        {% if user.membership_rejected_reason %}
+                        resubmit your membership application after addressing the previous rejection
+                        {% elif membership %}
+                        update your membership application
+                        {% else %}
+                        submit your membership application
+                        {% endif %}. Keep the details accurate so BUFIA can review and process your membership smoothly.</p>
+                </div>
+                <div class="form-hero__meta">
+                    <span class="form-hero__chip"><i class="fas fa-id-card"></i> BUFIA Member Form</span>
+                    <span class="form-hero__chip"><i class="fas fa-layer-group"></i> 
+                        {% if user.membership_rejected_reason %}
+                        Reapplication
+                        {% elif membership %}
+                        Saved Application
+                        {% else %}
+                        New Submission
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-body">
+            {% if user.membership_rejected_reason %}
+            <div class="alert alert-warning">
+                <i class="fas fa-redo me-2"></i>
+                <strong>Reapplication Notice:</strong> Your previous membership application was rejected. You can update your information below and resubmit. 
+                <br><small><strong>Previous rejection reason:</strong> {{ user.membership_rejected_reason }}</small>
+            </div>
+            {% elif application_is_approved %}
+            <div class="alert alert-warning">
+                <i class="fas fa-lock me-2"></i>
+                <strong>Application locked:</strong> This membership has already been approved. Sensitive information such as farm size and farm location can no longer be edited here.
+            </div>
+            {% elif payment_is_locked %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Payment method locked:</strong> Your payment setup is already recorded, so you cannot switch between Gcash and over-the-counter payment here anymore.
+            </div>
+            {% endif %}
+
+            <div class="info-box">
+                <i class="fas fa-info-circle"></i>
+                <strong>Important:</strong> Please fill out all required fields marked with <span class="text-danger">*</span>. 
+                After submission, print the membership slip and present it to a BUFIA administrator for approval. Your sector will be assigned by BUFIA during admin review.
+            </div>
+
+            <div class="quick-note-grid">
+                <div class="quick-note-card">
+                    <div class="quick-note-card__label"><i class="fas fa-user-check"></i> Applicant Details</div>
+                    <p>Use your real personal and contact information so BUFIA staff can verify your application without delays.</p>
+                </div>
+                <div class="quick-note-card">
+                    <div class="quick-note-card__label"><i class="fas fa-seedling"></i> Farm Record</div>
+                    <p>Provide your current farm ownership, size, and location details. Approved applications lock key farm fields.</p>
+                </div>
+                <div class="quick-note-card">
+                    <div class="quick-note-card__label"><i class="fas fa-receipt"></i> Payment Step</div>
+                    <p>Choose Gcash or over-the-counter payment once. After submission, keep your membership slip for payment reference.</p>
+                </div>
+            </div>
+            
+            <form method="post" id="membershipForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <fieldset {% if application_is_approved %}disabled{% endif %}>
+                
+                <!-- Personal Information -->
+                <div class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-user"></i>
+                        Personal Information
+                    </h3>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">First Name<span class="required">*</span></label>
+                            <input type="text" class="form-control" name="first_name" value="{{ form_data.first_name|default:user.first_name }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Middle Name</label>
+                            <input type="text" class="form-control" name="middle_name" value="{% if form_data.middle_name %}{{ form_data.middle_name }}{% elif membership %}{{ membership.middle_name|default:'' }}{% endif %}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Last Name<span class="required">*</span></label>
+                            <input type="text" class="form-control" name="last_name" value="{{ form_data.last_name|default:user.last_name }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <label class="form-label">Email Address<span class="required">*</span></label>
+                            <input type="email" class="form-control" name="email" value="{{ form_data.email|default:user.email }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone Number<span class="required">*</span></label>
+                            <input type="tel" class="form-control" name="phone_number" value="{{ form_data.phone_number|default:user.phone_number }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-4">
+                            <label class="form-label">Gender<span class="required">*</span></label>
+                            <select class="form-select" name="gender" required>
+                                <option value="">Select Gender</option>
+                                <option value="male" {% if membership and membership.gender == 'male' %}selected{% endif %}>Male</option>
+                                <option value="female" {% if membership and membership.gender == 'female' %}selected{% endif %}>Female</option>
+                                <option value="other" {% if membership and membership.gender == 'other' %}selected{% endif %}>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Birth Date<span class="required">*</span></label>
+                            <input type="date" class="form-control" name="birthdate" value="{% if membership %}{{ membership.birth_date|date:'Y-m-d' }}{% endif %}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Place of Birth</label>
+                            <input type="text" class="form-control" name="place_of_birth" value="{% if membership %}{{ membership.place_of_birth|default:'' }}{% endif %}">
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <label class="form-label">Civil Status<span class="required">*</span></label>
+                            <select class="form-select" name="civil_status" required>
+                                <option value="">Select Status</option>
+                                <option value="single" {% if membership and membership.civil_status == 'single' %}selected{% endif %}>Single</option>
+                                <option value="married" {% if membership and membership.civil_status == 'married' %}selected{% endif %}>Married</option>
+                                <option value="separated" {% if membership and membership.civil_status == 'separated' %}selected{% endif %}>Separated</option>
+                                <option value="divorced" {% if membership and membership.civil_status == 'divorced' %}selected{% endif %}>Divorced</option>
+                                <option value="widowed" {% if membership and membership.civil_status == 'widowed' %}selected{% endif %}>Widowed</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Education<span class="required">*</span></label>
+                            <select class="form-select" name="education" required>
+                                <option value="">Select Education Level</option>
+                                <option value="elementary" {% if membership and membership.education == 'elementary' %}selected{% endif %}>Elementary</option>
+                                <option value="high_school" {% if membership and membership.education == 'high_school' %}selected{% endif %}>High School</option>
+                                <option value="vocational" {% if membership and membership.education == 'vocational' %}selected{% endif %}>Vocational</option>
+                                <option value="college" {% if membership and membership.education == 'college' %}selected{% endif %}>College</option>
+                                <option value="graduate" {% if membership and membership.education == 'graduate' %}selected{% endif %}>Graduate</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <label class="form-label">National ID Number<span class="required">*</span></label>
+                            <input type="text" class="form-control" name="national_id_number" value="{% if membership %}{{ membership.national_id_number|default:'' }}{% endif %}" required>
+                            <div class="form-text">Enter the applicant National ID Number as part of the membership requirements.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">RSBSA Number</label>
+                            <input type="text" class="form-control" value="{% if membership %}{{ membership.rcba_number|default:'To be assigned by BUFIA admin' }}{% else %}To be assigned by BUFIA admin{% endif %}" disabled>
+                            <div class="form-text">This farmer identification number is assigned by BUFIA admin during sector approval.</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Address Information -->
+                <div class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-map-marker-alt"></i>
+                        Address Information
+                    </h3>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Sitio/Street<span class="required">*</span></label>
+                            <input type="text" class="form-control" name="sitio" value="{% if membership %}{{ membership.sitio|default:'' }}{% endif %}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Barangay<span class="required">*</span></label>
+                            <input type="text" class="form-control" name="barangay" value="{% if membership %}{{ membership.barangay|default:'' }}{% endif %}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <label class="form-label">City/Municipality<span class="required">*</span></label>
+                            <input type="text" class="form-control" name="city" value="{% if membership %}{{ membership.city|default:'' }}{% endif %}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Province<span class="required">*</span></label>
+                            <input type="text" class="form-control" name="province" value="{% if membership %}{{ membership.province|default:'' }}{% endif %}" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Farm Information -->
+                <div class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-seedling"></i>
+                        Farm Information
+                    </h3>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Ownership Type<span class="required">*</span></label>
+                            <select class="form-select" name="ownership" required>
+                                <option value="">Select Ownership Type</option>
+                                <option value="owned" {% if membership and membership.ownership_type == 'owned' %}selected{% endif %}>Owned</option>
+                                <option value="leased" {% if membership and membership.ownership_type == 'leased' %}selected{% endif %}>Leased</option>
+                                <option value="tenant" {% if membership and membership.ownership_type == 'tenant' %}selected{% endif %}>Tenant</option>
+                                <option value="shared" {% if membership and membership.ownership_type == 'shared' %}selected{% endif %}>Shared</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Farm Size (hectares)<span class="required">*</span></label>
+                            <input type="number" step="0.01" class="form-control" name="farm_size" value="{% if membership %}{{ membership.farm_size|default:'' }}{% endif %}" required>
+                            {% if application_is_approved %}
+                            <div class="form-text text-danger">Farm size is locked after approval.</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <label class="form-label">Land Owner (if not owned)</label>
+                            <input type="text" class="form-control" name="land_owner" value="{% if membership %}{{ membership.land_owner|default:'' }}{% endif %}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Farm Manager (if not self)</label>
+                            <input type="text" class="form-control" name="farm_manager" value="{% if membership %}{{ membership.farm_manager|default:'' }}{% endif %}">
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-file-lines"></i>
+                        Membership Upload Requirements
+                    </h3>
+
+                    <div class="document-upload-card">
+                        <h4 class="document-upload-card__title">Upload Guidelines</h4>
+                        <p class="document-upload-card__text">
+                            Upload clear, readable copies of the three required documents. Mobile phone photos are allowed if the document is complete and not blurred.
+                        </p>
+                        <div class="row g-3">
+                            <div class="col-lg-6">
+                                <div class="note-surface note-surface--success h-100">
+                                    <strong>Required documents (3)</strong><br>
+                                    1. Tax Declaration<br>
+                                    2. Title of Land<br>
+                                    3. National ID
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="note-surface note-surface--warning h-100">
+                                    <strong>Important notice</strong><br>
+                                    Blurred, dark, cropped, or unreadable images will be rejected during verification.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="document-upload-card__meta mt-3">
+                            <span class="document-chip"><i class="fas fa-camera"></i> Mobile phone photos allowed</span>
+                            <span class="document-chip"><i class="fas fa-file"></i> PDF, JPG, JPEG, PNG</span>
+                            <span class="document-chip"><i class="fas fa-weight-hanging"></i> Max 5 MB per file</span>
+                        </div>
+                    </div>
+
+                    <!-- Tax Declaration Upload -->
+                    <div class="document-upload-card mt-4">
+                        <h4 class="document-upload-card__title">1. Tax Declaration<span class="text-danger">*</span></h4>
+                        <p class="document-upload-card__text">
+                            Upload clear copies of your Tax Declaration and Land Title documents. You need to upload at least 2 land proof documents.
+                        </p>
+                        <div class="row g-3">
+                            <div class="col-lg-8">
+                                <label class="form-label">Upload Tax Declaration</label>
+                                <input
+                                    type="file"
+                                    class="form-control"
+                                    name="tax_declaration"
+                                    id="tax_declaration"
+                                    accept=".pdf,.jpg,.jpeg,.png,image/jpeg,image/png"
+                                    {% if not membership or membership.available_land_proof_count < 1 %}required{% endif %}
+                                >
+                                <input type="file" class="d-none" name="land_proof_documents_upload" accept=".pdf,.jpg,.jpeg,.png,image/jpeg,image/png" multiple>
+                                <input type="file" class="d-none" name="land_proof_documents_camera" accept="image/*" capture="environment" multiple>
+                                <div class="form-text mt-2">All edges of the document must be visible and the text must be readable.</div>
+                            </div>
+                        </div>
+
+                        {% if membership and membership.available_land_proof_count > 0 %}
+                        <div class="document-preview mt-3">
+                            <div class="document-preview__actions">
+                                <div class="document-preview__name">
+                                    <i class="fas fa-file me-2"></i>{{ membership.available_land_proof_count }} Land Proof Document(s) uploaded
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    {% for proof in membership.available_land_proofs %}
+                                    <a href="{{ proof.safe_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-up-right-from-square me-2"></i>View Document {{ forloop.counter }}
+                                    </a>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Title of Land Upload -->
+                    <div class="document-upload-card mt-4">
+                        <h4 class="document-upload-card__title">2. Title of Land<span class="text-danger">*</span></h4>
+                        <p class="document-upload-card__text">
+                            Upload a clear copy of your Land Title document. PDF, JPG, JPEG, PNG accepted.
+                        </p>
+                        <div class="row g-3">
+                            <div class="col-lg-8">
+                                <label class="form-label">Upload Title of Land</label>
+                                <input
+                                    type="file"
+                                    class="form-control"
+                                    name="title_of_land"
+                                    id="title_of_land"
+                                    accept=".pdf,.jpg,.jpeg,.png,image/jpeg,image/png"
+                                    {% if not membership or membership.available_land_proof_count < 2 %}required{% endif %}
+                                >
+                                <div class="form-text mt-2">All edges of the document must be visible and the text must be readable.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- National ID Upload -->
+                    <div class="document-upload-card mt-4">
+                        <h4 class="document-upload-card__title">3. National ID<span class="text-danger">*</span></h4>
+                        <p class="document-upload-card__text">
+                            Upload a clear copy of your National ID. PDF, JPG, JPEG, PNG accepted.
+                        </p>
+                        <div class="row g-3">
+                            <div class="col-lg-8">
+                                <label class="form-label">Upload National ID</label>
+                                <input
+                                    type="file"
+                                    class="form-control"
+                                    name="valid_id_document"
+                                    id="valid_id_document"
+                                    accept=".pdf,.jpg,.jpeg,.png,image/jpeg,image/png"
+                                    {% if not membership or not membership.valid_id_document %}required{% endif %}
+                                >
+                                <input type="file" class="d-none" name="valid_id_document_upload" accept=".pdf,.jpg,.jpeg,.png,image/jpeg,image/png">
+                                <input type="file" class="d-none" name="valid_id_document_camera" accept="image/*" capture="environment">
+                                <div class="form-text mt-2">Upload a clear photo of your National ID. Maximum file size: 5 MB.</div>
+                            </div>
+                        </div>
+
+                        {% if membership and membership.valid_id_document %}
+                        <div class="document-preview mt-3">
+                            <div class="document-preview__actions">
+                                <div class="document-preview__name">
+                                    <i class="fas fa-id-card me-2"></i>National ID uploaded
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <a href="{{ membership.valid_id_document.url }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-up-right-from-square me-2"></i>View Document
+                                    </a>
+                                    <label class="document-remove-toggle">
+                                        <input type="checkbox" name="remove_valid_id_document" value="1">
+                                        Remove this file
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Payment Method Selection -->
+                <div class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-credit-card"></i>
+                        Membership Fee Payment
+                    </h3>
+                    
+                    <div class="membership-fee-banner">
+                        <div>
+                            <div class="membership-fee-banner__eyebrow">Payment Overview</div>
+                            <p class="membership-fee-banner__title">Select your preferred payment method for the one-time BUFIA membership fee.</p>
+                        </div>
+                        <div class="membership-fee-banner__amount">PHP 500.00</div>
+                    </div>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="payment-option-card">
+                                <input type="radio" class="btn-check" name="payment_method" id="online_payment" value="online" {% if selected_payment_method == 'online' %}checked{% endif %} {% if payment_is_locked %}disabled{% endif %}>
+                                <label class="btn btn-outline-primary w-100 p-3" for="online_payment">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-globe fa-2x me-3"></i>
+                                        <div class="text-start">
+                                            <h5 class="mb-0">Gcash Payment</h5>
+                                        </div>
+                                    </div>
+                                </label>
+                                <p class="small text-muted mt-2 mb-0">Pay securely through PayMongo online checkout</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="payment-option-card">
+                                <input type="radio" class="btn-check" name="payment_method" id="face_to_face" value="face_to_face" {% if selected_payment_method != 'online' %}checked{% endif %} {% if payment_is_locked %}disabled{% endif %}>
+                                <label class="btn btn-outline-success w-100 p-3" for="face_to_face">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-handshake fa-2x me-3"></i>
+                                        <div class="text-start">
+                                            <h5 class="mb-0">Over-the-Counter Payment</h5>
+                                        </div>
+                                    </div>
+                                </label>
+                                <p class="small text-muted mt-2 mb-0">Pay in person at BUFIA office</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="paymentInstructions" class="mt-3">
+                        <div id="onlineInstructions" class="alert alert-primary {% if selected_payment_method != 'online' %}d-none{% endif %}">
+                            <i class="fas fa-shield-alt me-2"></i>
+                            <strong>Secure Gcash Payment:</strong> After submitting this form, you'll be redirected to our secure PayMongo checkout page.
+                        </div>
+                        <div id="faceToFaceInstructions" class="alert alert-success {% if selected_payment_method == 'online' %}d-none{% endif %}">
+                            <i class="fas fa-map-marker-alt me-2"></i>
+                            <strong>Office Payment:</strong> After submitting this form, please visit the BUFIA office to complete your payment. Bring your membership slip for reference.
+                        </div>
+                    </div>
+                </div>
+                </fieldset>
+                
+                <!-- Form Actions -->
+                <div class="d-flex justify-content-between align-items-center mt-4 pt-4 border-top">
+                    <a href="{% url 'profile' %}" class="btn btn-cancel">
+                        <i class="fas fa-times me-2"></i>Cancel
+                    </a>
+                    <button type="submit" class="btn btn-submit" {% if application_is_approved %}disabled{% endif %}>
+                        <i class="fas {% if application_is_approved %}fa-lock{% else %}fa-paper-plane{% endif %} me-2"></i>{% if application_is_approved %}Approved Application Locked{% elif membership %}Update{% else %}Submit{% endif %} Application
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

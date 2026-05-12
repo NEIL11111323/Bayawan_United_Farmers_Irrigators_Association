@@ -1,0 +1,300 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Membership Applications Dashboard - BUFIA Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .membership-status-link {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+
+    .membership-status-link:hover {
+        color: inherit;
+    }
+
+    .membership-status-link .page-stat-card {
+        height: 100%;
+    }
+
+    .membership-status-link.is-active .page-stat-card {
+        box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.18), 0 14px 30px rgba(15, 23, 42, 0.08);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system">
+    <!-- Page Header -->
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas fa-id-card"></i> Membership</span>
+            <h1 class="app-page__title">Membership Applications Dashboard</h1>
+            <p class="app-page__subtitle">Manage membership applications and payments</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'members_masterlist' %}" class="btn btn-outline-primary">
+                <i class="fas fa-list me-1"></i> View Members Masterlist
+            </a>
+        </div>
+    </section>
+
+    <!-- Statistics Cards -->
+    <section class="page-stat-grid">
+        <a href="?status=pending_payment" class="membership-status-link {% if filter_status == 'pending_payment' %}is-active{% endif %}">
+            <article class="page-stat-card page-stat-card--warning">
+                <div class="page-stat-card__icon"><i class="fas fa-clock"></i></div>
+                <div class="page-stat-card__content">
+                    <p class="page-stat-card__label">Pending Payment</p>
+                    <h2 class="page-stat-card__value">{{ pending_payment_count }}</h2>
+                    <p class="page-stat-card__meta">Applicants waiting for payment</p>
+                </div>
+            </article>
+        </a>
+        <a href="?status=payment_received" class="membership-status-link {% if filter_status == 'payment_received' %}is-active{% endif %}">
+            <article class="page-stat-card page-stat-card--info">
+                <div class="page-stat-card__icon"><i class="fas fa-money-bill-wave"></i></div>
+                <div class="page-stat-card__content">
+                    <p class="page-stat-card__label">Payment Received</p>
+                    <h2 class="page-stat-card__value">{{ payment_received_count }}</h2>
+                    <p class="page-stat-card__meta">Ready for membership approval</p>
+                </div>
+            </article>
+        </a>
+        <a href="?status=approved" class="membership-status-link {% if filter_status == 'approved' %}is-active{% endif %}">
+            <article class="page-stat-card page-stat-card--success">
+                <div class="page-stat-card__icon"><i class="fas fa-check-circle"></i></div>
+                <div class="page-stat-card__content">
+                    <p class="page-stat-card__label">Approved Members</p>
+                    <h2 class="page-stat-card__value">{{ approved_count }}</h2>
+                    <p class="page-stat-card__meta">Verified BUFIA members</p>
+                </div>
+            </article>
+        </a>
+        <a href="?status=rejected" class="membership-status-link {% if filter_status == 'rejected' %}is-active{% endif %}">
+            <article class="page-stat-card page-stat-card--danger">
+                <div class="page-stat-card__icon"><i class="fas fa-times-circle"></i></div>
+                <div class="page-stat-card__content">
+                    <p class="page-stat-card__label">Rejected</p>
+                    <h2 class="page-stat-card__value">{{ rejected_count }}</h2>
+                    <p class="page-stat-card__meta">Declined applications</p>
+                </div>
+            </article>
+        </a>
+    </section>
+
+    <!-- Filters -->
+    <section class="page-filter-card page-filter-bar">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Search Member</label>
+                <input type="text" name="search" class="form-control" placeholder="Name, username, or email" value="{{ search_query }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="all" {% if filter_status == 'all' %}selected{% endif %}>All Status</option>
+                    <option value="payment_received" {% if filter_status == 'payment_received' %}selected{% endif %}>Payment Received</option>
+                    <option value="pending_payment" {% if filter_status == 'pending_payment' %}selected{% endif %}>Pending Payment</option>
+                    <option value="approved" {% if filter_status == 'approved' %}selected{% endif %}>Approved</option>
+                    <option value="rejected" {% if filter_status == 'rejected' %}selected{% endif %}>Rejected</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Verification</label>
+                <select name="verification" class="form-select">
+                    <option value="all" {% if verification_filter == 'all' %}selected{% endif %}>All</option>
+                    <option value="verified" {% if verification_filter == 'verified' %}selected{% endif %}>Verified Only</option>
+                    <option value="unverified" {% if verification_filter == 'unverified' %}selected{% endif %}>Unverified Only</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Sector</label>
+                <select name="sector" class="form-select">
+                    <option value="all" {% if sector_filter == 'all' %}selected{% endif %}>All Sectors</option>
+                    {% for sector in sectors %}
+                        <option value="{{ sector.id }}" {% if sector_filter == sector.id|stringformat:"s" %}selected{% endif %}>
+                            {{ sector.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Payment Method</label>
+                <select name="payment_method" class="form-select">
+                    <option value="all" {% if payment_method == 'all' %}selected{% endif %}>All Methods</option>
+                    <option value="online" {% if payment_method == 'online' %}selected{% endif %}>Online</option>
+                    <option value="face_to_face" {% if payment_method == 'face_to_face' %}selected{% endif %}>Over the Counter</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="fas fa-filter me-1"></i> Filter
+                </button>
+                <a href="{% url 'user_list' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-redo me-1"></i> Reset
+                </a>
+            </div>
+        </form>
+    </section>
+
+    <!-- Payment Received - Ready for Approval (Separate Box) -->
+    {% if payment_received %}
+    <div class="card shadow-sm border-0 mb-4 app-table-card">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-check-double me-2"></i>Payment Received - Ready for Approval
+                <span class="badge bg-white text-info ms-2">{{ payment_received|length }}</span>
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Member</th>
+                            <th>Submitted</th>
+                            <th>Payment Method</th>
+                            <th>Payment Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in payment_received %}
+                        <tr class="table-info">
+                            <td><code>{{ item.transaction_id }}</code></td>
+                            <td>
+                                <strong>{{ item.user.get_full_name|default:item.user.username }}</strong><br>
+                                <small class="text-muted">{{ item.user.email }}</small>
+                            </td>
+                            <td>{{ item.application.submission_date|date:"M d, Y" }}</td>
+                            <td>
+                                {% if item.application.payment_method == 'online' %}
+                                    <span class="badge bg-primary">Online</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Over the Counter</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.application.payment_date|date:"M d, Y H:i" }}</td>
+                            <td>
+                                <a href="{% url 'verify_user' item.user.id %}" class="btn btn-sm btn-success me-1">
+                                    <i class="fas fa-check-circle me-1"></i> Approve Membership
+                                </a>
+                                <a href="{% url 'reject_verification' item.user.id %}" class="btn btn-sm btn-danger">
+                                    <i class="fas fa-times me-1"></i> Reject
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- All Applications (Combined Box - Latest to Past) -->
+    {% if all_other_applications %}
+    <div class="card shadow-sm border-0 mb-4 app-table-card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i>All Membership Applications
+                <span class="badge bg-secondary ms-2">{{ all_other_applications|length }}</span>
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Member</th>
+                            <th>Submitted</th>
+                            <th>Payment Method</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in all_other_applications %}
+                        <tr>
+                            <td><code>{{ item.transaction_id }}</code></td>
+                            <td>
+                                <strong>{{ item.user.get_full_name|default:item.user.username }}</strong><br>
+                                <small class="text-muted">{{ item.user.email }}</small>
+                            </td>
+                            <td>{{ item.application.submission_date|date:"M d, Y" }}</td>
+                            <td>
+                                {% if item.application.payment_method == 'online' %}
+                                    <span class="badge bg-primary">Online</span>
+                                {% elif item.application.payment_method == 'face_to_face' %}
+                                    <span class="badge bg-secondary">Over the Counter</span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark">Not Selected</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.status_type == 'approved' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check-circle me-1"></i>Approved
+                                    </span>
+                                {% elif item.status_type == 'rejected' %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-ban me-1"></i>Rejected
+                                    </span>
+                                {% elif item.status_type == 'payment_received' %}
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-money-bill-wave me-1"></i>Payment Received
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="fas fa-clock me-1"></i>Pending Payment
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.status_type == 'payment_received' %}
+                                    <a href="{% url 'verify_user' item.user.id %}" class="btn btn-sm btn-success me-1">
+                                        <i class="fas fa-check-circle me-1"></i> Approve
+                                    </a>
+                                    <a href="{% url 'reject_verification' item.user.id %}" class="btn btn-sm btn-danger">
+                                        <i class="fas fa-times me-1"></i> Reject
+                                    </a>
+                                {% elif item.status_type == 'pending_payment' %}
+                                    <a href="{% url 'mark_membership_paid' item.user.id %}" class="btn btn-sm btn-info">
+                                        <i class="fas fa-money-bill-wave me-1"></i> Mark as Paid
+                                    </a>
+                                {% elif item.status_type == 'approved' %}
+                                    <span class="text-muted">
+                                        <i class="fas fa-check me-1"></i>Verified on {{ item.application.review_date|date:"M d, Y" }}
+                                    </span>
+                                {% elif item.status_type == 'rejected' %}
+                                    <span class="text-muted">
+                                        <i class="fas fa-ban me-1"></i>Rejected
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Empty State -->
+    {% if not payment_received and not all_other_applications %}
+    <div class="app-empty text-center py-5">
+        <div class="mb-3">
+            <i class="fas fa-inbox fa-4x text-muted"></i>
+        </div>
+        <h5 class="app-empty__title">No Membership Applications</h5>
+        <p class="app-empty__text text-muted">There are no membership applications matching your filters.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

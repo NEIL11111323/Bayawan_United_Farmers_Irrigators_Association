@@ -1,0 +1,165 @@
+{% extends "receipts/base_receipt.html" %}
+
+{% block receipt_title %}Rice Mill Service Receipt{% endblock %}
+
+{% block receipt_type %}RICE MILL SERVICE RECEIPT{% endblock %}
+
+{% block receipt_info %}
+<div class="row">
+    <span class="label">Date:</span>
+    <span class="value">{{ appointment.created_at|date:"M d, Y" }}</span>
+</div>
+<div class="row">
+    <span class="label">Time:</span>
+    <span class="value">{{ appointment.created_at|date:"h:i A" }}</span>
+</div>
+<div class="row">
+    <span class="label">Receipt #:</span>
+    <span class="value">#{{ appointment.reference_number|default:transaction_id|default:appointment.id }}</span>
+</div>
+{% endblock %}
+
+{% block customer_info %}
+<div class="row">
+    <span class="label">Member:</span>
+</div>
+<div class="row">
+    <span class="value">{{ appointment.customer_display_name }}</span>
+</div>
+{% if appointment.user.phone_number %}
+<div class="row">
+    <span class="label">Contact:</span>
+    <span class="value">{{ appointment.user.phone_number }}</span>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block items_section %}
+<div class="items-header">
+    SERVICE DETAILS
+</div>
+
+<div class="item-row">
+    <div class="item-name">BUFIA Rice Mill</div>
+    <div class="item-details">
+        Milling Service
+    </div>
+</div>
+
+<div class="item-row">
+    <div class="item-details">
+        Appointment Date: {{ appointment.appointment_date|date:"M d, Y" }}
+    </div>
+    <div class="item-details">
+        Time Range: {{ appointment.display_time_range }}
+    </div>
+</div>
+
+<div class="item-row">
+    <div class="item-details">
+        Final Weight: {% if final_weight %}{{ final_weight|floatformat:2 }} kg{% else %}Pending{% endif %}
+    </div>
+</div>
+
+<div class="item-row">
+    <div class="item-details">
+        Rate: PHP {{ price_per_kg|floatformat:2 }} per kg
+    </div>
+    <div class="item-details">
+        Billable Weight: {{ billable_weight|floatformat:2 }} kg
+    </div>
+</div>
+
+{% if appointment.sell_tahop %}
+<div class="item-row">
+    <div class="item-details">
+        Tahop: {{ appointment.tahop_weight|floatformat:2 }} kg x PHP {{ appointment.tahop_price_per_kg|floatformat:2 }}
+    </div>
+    <div class="item-details">
+        Tahop Total: PHP {{ tahop_total_amount|floatformat:2 }}
+    </div>
+</div>
+{% endif %}
+
+<div class="item-row">
+    <div class="item-details">
+        Milling Window: 8:00 AM - 6:00 PM
+    </div>
+</div>
+{% endblock %}
+
+{% block totals_section %}
+<div class="total-row">
+    <span>Milling Amount:</span>
+    <span>PHP {{ milling_amount|floatformat:2 }}</span>
+</div>
+{% if final_amount is not None %}
+<div class="total-row">
+    <span>Final Amount:</span>
+    <span>PHP {{ final_amount|floatformat:2 }}</span>
+</div>
+<div class="total-row">
+    <span>Final Amount: {{ billable_weight|floatformat:2 }} kg x PHP {{ price_per_kg|floatformat:2 }}</span>
+    <span></span>
+</div>
+{% endif %}
+<div class="total-row">
+    <span>Billable Weight:</span>
+    <span>{{ billable_weight|floatformat:2 }} kg</span>
+</div>
+<div class="total-row">
+    <span>Rate:</span>
+    <span>PHP {{ price_per_kg|floatformat:2 }} / kg</span>
+</div>
+{% if appointment.sell_tahop %}
+<div class="total-row">
+    <span>Tahop Total:</span>
+    <span>PHP {{ tahop_total_amount|floatformat:2 }}</span>
+</div>
+{% endif %}
+{% if payment and payment.amount_received %}
+<div class="total-row">
+    <span>Cash Received:</span>
+    <span>PHP {{ payment.amount_received|floatformat:2 }}</span>
+</div>
+<div class="total-row">
+    <span>Change Given:</span>
+    <span>PHP {{ payment.change_given|floatformat:2 }}</span>
+</div>
+{% endif %}
+<div class="total-row grand-total">
+    <span>OVERALL TOTAL:</span>
+    <span>PHP {{ total_amount|floatformat:2 }}</span>
+</div>
+{% endblock %}
+
+{% block payment_method %}
+<strong>PAYMENT METHOD</strong><br>
+{% if appointment.payment_method == 'face_to_face' %}
+    OVER THE COUNTER
+{% elif appointment.payment_method == 'online' %}
+    GCASH PAYMENT
+{% else %}
+    TO BE DETERMINED
+{% endif %}
+{% endblock %}
+
+{% block signatures %}
+<div style="margin-bottom: 15px;">
+    <div>Member Signature:</div>
+    <div class="signature-line">
+        {{ appointment.customer_display_name }}
+    </div>
+</div>
+
+<div>
+    <div>Received by:</div>
+    <div class="signature-line">
+        {% if payment and payment.processed_by %}{{ payment.processed_by.get_full_name|default:payment.processed_by.username }}{% else %}Admin Staff{% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block transaction_id_block %}
+{{ transaction_id|default:appointment.reference_number }}
+{% endblock %}

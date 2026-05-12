@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Harvest Submissions - Operator - BUFIA{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/admin-layout-fixes.css' %}" rel="stylesheet">
+<style>
+.harvest-form{background:linear-gradient(135deg,#fffbeb,#fef3c7);padding:1.75rem;border-radius:12px;margin-top:1rem;border:3px solid #fbbf24;box-shadow:0 4px 12px rgba(251,191,36,.2)}
+.harvest-form h4{font-size:1.2rem;font-weight:700;color:#92400e;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+.form-label{font-weight:600;color:var(--op-text);margin-bottom:.5rem;display:flex;align-items:center;gap:.3rem}
+.form-control{border:2px solid #fde68a;border-radius:8px;padding:.75rem 1rem;font-size:1rem}
+.form-control:focus{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.1)}
+.harvest-success{background:linear-gradient(135deg,#d1fae5,#a7f3d0);padding:1.5rem;border-radius:12px;margin-top:1rem;border:2px solid #6ee7b7}
+.harvest-success i{color:#065f46;font-size:1.5rem}
+.harvest-info{background:#fef3c7;padding:1rem;border-radius:8px;margin-bottom:1rem;border-left:4px solid #f59e0b}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas fa-wheat-awn"></i> Harvest Tracking</span>
+            <h1 class="app-page__title">Harvest Submissions</h1>
+            <p class="app-page__subtitle mb-0">Submit harvest reports for non-cash payment jobs</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'machines:operator_main_dashboard' %}" class="btn btn-outline-secondary app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>Back
+            </a>
+        </div>
+    </section>
+
+<!-- Statistics -->
+<section class="page-stat-grid mb-4">
+    <article class="page-stat-card page-stat-card--primary">
+        <div class="page-stat-card__icon"><i class="fas fa-wheat-awn"></i></div>
+        <div class="page-stat-card__content">
+            <p class="page-stat-card__label">Harvest Jobs</p>
+            <h2 class="page-stat-card__value">{{ jobs.count }}</h2>
+        </div>
+    </article>
+    <article class="page-stat-card page-stat-card--warning">
+        <div class="page-stat-card__icon"><i class="fas fa-hourglass-half"></i></div>
+        <div class="page-stat-card__content">
+            <p class="page-stat-card__label">Pending Submission</p>
+            <h2 class="page-stat-card__value">{{ pending_count }}</h2>
+        </div>
+    </article>
+    <article class="page-stat-card page-stat-card--success">
+        <div class="page-stat-card__icon"><i class="fas fa-check-circle"></i></div>
+        <div class="page-stat-card__content">
+            <p class="page-stat-card__label">Reported</p>
+            <h2 class="page-stat-card__value">{{ reported_count }}</h2>
+        </div>
+    </article>
+</section>
+
+{% if jobs %}
+{% for job in jobs %}
+<article class="page-content-card border-warning border-start border-4 mb-4">
+    <div class="d-flex justify-content-between align-items-start mb-4 pb-3 border-bottom">
+        <h3 class="h5 mb-0 fw-bold"><i class="fas fa-tractor text-warning me-2"></i>{{job.machine.name}}</h3>
+        <div class="d-flex gap-2">
+            {% if job.operator_status == 'harvest_reported' %}
+            <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Reported</span>
+            {% else %}
+            <span class="badge bg-warning text-dark"><i class="fas fa-exclamation-circle me-1"></i>Awaiting Report</span>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="row g-4 mb-4">
+        <div class="col-sm-6 col-md-3">
+            <div class="text-uppercase text-muted small fw-bold mb-1"><i class="fas fa-user me-1"></i>Member</div>
+            <div class="fw-bold">{{job.user.get_full_name}}</div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="text-uppercase text-muted small fw-bold mb-1"><i class="fas fa-calendar me-1"></i>Scheduled Date</div>
+            <div class="fw-bold">{{job.start_date|date:"M d, Y"}}</div>
+        </div>
+        {% if job.field_location %}
+        <div class="col-sm-6 col-md-3">
+            <div class="text-uppercase text-muted small fw-bold mb-1"><i class="fas fa-map-marker-alt me-1"></i>Location</div>
+            <div class="fw-bold">{{job.field_location}}</div>
+        </div>
+        {% endif %}
+        {% if job.area %}
+        <div class="col-sm-6 col-md-3">
+            <div class="text-uppercase text-muted small fw-bold mb-1"><i class="fas fa-ruler-combined me-1"></i>Area</div>
+            <div class="fw-bold">{{job.area}} hectares</div>
+        </div>
+        {% endif %}
+    </div>
+
+{% if job.operator_status != 'harvest_reported' %}
+<div class="harvest-info">
+<strong><i class="fas fa-info-circle me-1"></i>Important:</strong> Enter the total number of sacks harvested. The system will automatically calculate BUFIA's share based on the non-cash payment rate.
+</div>
+
+<div class="harvest-form">
+<h4><i class="fas fa-clipboard-check"></i>Submit Harvest Report</h4>
+<form method="post" action="{% url 'machines:submit_operator_harvest' job.id %}">
+{% csrf_token %}
+<input type="hidden" name="next" value="{% url 'machines:operator_jobs' %}">
+<div class="mb-3">
+<label class="form-label">
+<i class="fas fa-sack"></i>
+Total Harvest (Sacks) <span class="text-danger">*</span>
+</label>
+<input type="number" name="total_harvest_sacks" class="form-control" step="0.01" min="0.01" required placeholder="Enter total sacks harvested" autofocus>
+<small class="text-muted">Enter the exact number of sacks harvested from this operation</small>
+</div>
+<div class="mb-3">
+<label class="form-label">
+<i class="fas fa-sticky-note"></i>
+Notes (Optional)
+</label>
+<textarea name="operator_notes" class="form-control" rows="3" placeholder="Add any notes about the harvest (weather conditions, quality, issues, etc.)..."></textarea>
+</div>
+<button type="submit" class="btn btn-warning shadow-sm fw-bold px-4 py-2">
+<i class="fas fa-paper-plane me-2"></i>Submit Harvest Report
+</button>
+</form>
+</div>
+{% else %}
+<div class="harvest-success">
+<h5 class="mb-2"><i class="fas fa-check-circle me-2"></i>Harvest Report Submitted Successfully</h5>
+<div class="d-flex align-items-center gap-3 flex-wrap">
+<div>
+<strong>Total Harvested:</strong> <span style="font-size:1.3rem;color:#065f46">{{job.total_harvest_sacks}} sacks</span>
+</div>
+<div>
+<strong>BUFIA Share:</strong> <span style="font-size:1.3rem;color:#065f46">{{job.bufia_share}} sacks</span>
+</div>
+<div>
+<strong>Member Share:</strong> <span style="font-size:1.3rem;color:#065f46">{{job.member_share}} sacks</span>
+</div>
+</div>
+{% if job.operator_reported_at %}
+<div class="mt-2">
+<small class="text-muted"><i class="fas fa-clock me-1"></i>Submitted on {{job.operator_reported_at|date:"M d, Y g:i A"}}</small>
+</div>
+{% endif %}
+{% if job.operator_notes %}
+<div class="mt-2">
+<strong>Notes:</strong> {{job.operator_notes}}
+</div>
+{% endif %}
+</div>
+{% endif %}
+</div>
+</article>
+{% endfor %}
+{% else %}
+<section class="page-content-card page-empty-card">
+<i class="fas fa-wheat-awn"></i>
+<h5>No Harvest Jobs</h5>
+<p class="text-muted mb-0">No non-cash payment jobs awaiting harvest submission at this time.</p>
+</section>
+{% endif %}
+</div>
+{% endblock %}

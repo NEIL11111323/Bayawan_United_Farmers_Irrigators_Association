@@ -1,0 +1,855 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if form.is_admin_booking %}{% if action == 'Create' %}Assign Dryer Service{% else %}Update Dryer Assignment{% endif %}{% else %}{% if action == 'Create' %}Request Dryer Service{% else %}Update Dryer Service Request{% endif %}{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+:root {
+    --walkin-ink: #0f172a;
+    --walkin-muted: #64748b;
+    --walkin-line: #dbe4ee;
+    --walkin-soft: #f8fbff;
+    --walkin-accent: #0f766e;
+    --walkin-accent-soft: rgba(15, 118, 110, 0.08);
+}
+
+.dryer-booking-page .selection-shell {
+    border: 1px solid var(--walkin-line);
+    border-radius: 22px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+    padding: 1rem 1.1rem;
+}
+
+.dryer-booking-page .selected-dryer-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+
+.dryer-booking-page .selected-dryer-card {
+    border: 1px solid var(--walkin-line);
+    border-radius: 18px;
+    padding: 0.9rem 1rem;
+    background: #ffffff;
+}
+
+.dryer-booking-page .selected-dryer-card small {
+    display: block;
+    color: var(--walkin-muted);
+    margin-bottom: 0.2rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+}
+
+.dryer-booking-page .selected-dryer-card strong {
+    color: var(--walkin-ink);
+    font-weight: 700;
+}
+
+.dryer-booking-page .admin-dryer-summary {
+    border: 1px solid var(--walkin-line);
+    border-radius: 18px;
+    padding: 1rem;
+    background: var(--walkin-soft);
+}
+
+.dryer-booking-page .admin-dryer-summary dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 170px 1fr;
+    gap: 0.55rem 1rem;
+}
+
+.dryer-booking-page .admin-dryer-summary dt {
+    color: var(--walkin-muted);
+    font-weight: 600;
+}
+
+.dryer-booking-page .admin-dryer-summary dd {
+    margin: 0;
+    color: var(--walkin-ink);
+    font-weight: 600;
+}
+
+.dryer-booking-page .schedule-note {
+    border: 1px dashed var(--walkin-line);
+    border-radius: 16px;
+    padding: 0.9rem 1rem;
+    background: var(--walkin-soft);
+    color: var(--walkin-ink);
+}
+
+.dryer-booking-page .availability-panel {
+    border: 1px solid var(--walkin-line);
+    border-radius: 18px;
+    padding: 1rem;
+    background: var(--walkin-soft);
+}
+
+.dryer-booking-page .availability-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.dryer-booking-page .availability-item {
+    border: 1px solid var(--walkin-line);
+    border-radius: 16px;
+    padding: 0.8rem 0.9rem;
+    background: #fff;
+}
+
+.dryer-booking-page .availability-item strong {
+    display: block;
+    color: var(--walkin-ink);
+}
+
+.dryer-booking-page .summary-box {
+    border-radius: 18px;
+    background: var(--walkin-accent-soft);
+    color: var(--walkin-ink);
+    padding: 0.9rem 1rem;
+    min-height: 70px;
+    border: 1px solid var(--walkin-line);
+}
+
+.dryer-booking-page .rental-type-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+
+.dryer-booking-page .rental-type-card {
+    border: 1px solid var(--walkin-line);
+    border-radius: 18px;
+    padding: 0.9rem 1rem;
+    background: #fff;
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    cursor: pointer;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.dryer-booking-page .rental-type-card input[type="radio"] {
+    margin-top: 0.2rem;
+}
+
+.dryer-booking-page .rental-type-card:hover {
+    border-color: var(--walkin-accent);
+    box-shadow: 0 10px 24px rgba(15, 118, 110, 0.08);
+}
+
+.dryer-booking-page .rental-type-card.is-active {
+    border-color: var(--walkin-accent);
+    background: var(--walkin-accent-soft);
+    box-shadow: 0 12px 28px rgba(15, 118, 110, 0.12);
+}
+
+.dryer-booking-page .rental-type-card.is-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #f8fafc;
+    box-shadow: none;
+}
+
+.dryer-booking-page .rental-type-card.is-disabled:hover {
+    border-color: var(--walkin-line);
+    box-shadow: none;
+}
+
+.dryer-booking-page .form-label {
+    font-weight: 700;
+    color: var(--walkin-ink);
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    display: block;
+}
+
+.dryer-booking-page .form-control,
+.dryer-booking-page .form-select {
+    border: 1px solid var(--walkin-line);
+    border-radius: 14px;
+    color: var(--walkin-ink);
+}
+
+.dryer-booking-page .form-control:focus,
+.dryer-booking-page .form-select:focus {
+    border-color: var(--walkin-accent);
+    box-shadow: 0 0 0 0.25rem var(--walkin-accent-soft);
+}
+
+@media (max-width: 900px) {
+    .dryer-booking-page .selected-dryer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dryer-booking-page .admin-dryer-summary dl {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .dryer-booking-page .selected-dryer-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system dryer-booking-page">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas fa-wind"></i> Dryer Service</span>
+            <h1 class="app-page__title">
+                {% if form.is_admin_booking %}
+                    {% if action == 'Create' %}Assign Dryer Service{% else %}Update Dryer Assignment{% endif %}
+                {% else %}
+                    {% if action == 'Create' %}Request Dryer Service{% else %}Update Dryer Service Request{% endif %}
+                {% endif %}
+            </h1>
+            <p class="app-page__subtitle mb-0">
+                {% if form.is_admin_booking %}
+                Choose a dryer unit, fill in the renter details, then set the rental date and service type.
+                {% else %}
+                Choose the rental type for this dryer service request. Until Dried asks for rice grain details and quantity, while By Hour computes the end time from the selected start time and hours.
+                {% endif %}
+            </p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'machines:dryer_rental_list' %}" class="btn btn-outline-secondary btn-sm app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>Back to Dryer Services
+            </a>
+        </div>
+    </section>
+
+    <section class="page-section-card">
+        <div class="page-section-card__header">
+            <h2 class="page-section-card__title">{% if form.is_admin_booking %}Dryer Assignment Form{% else %}Selected Dryer{% endif %}</h2>
+            <p class="page-section-card__text">{% if form.is_admin_booking %}Choose a dryer, fill in the renter details, and set the rental date and service type.{% else %}Review the selected dryer before submitting your request.{% endif %}</p>
+        </div>
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+            <div>{{ error }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            {{ form.selected_member_id }}
+
+            {% if form.is_admin_booking %}
+            {% if not has_selectable_dryers %}
+            <div class="alert alert-warning mb-4">
+                <strong>No dryer unit is ready for assignment yet.</strong> Add a Flatbed, Solar, or Circulating dryer first, set its pricing, then return here to assign the service.
+            </div>
+            {% endif %}
+            <div class="selection-shell mb-4">
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-8">
+                        <label class="form-label" for="{{ form.machine.id_for_label }}">{{ form.machine.label }}</label>
+                        {{ form.machine }}
+                        {% for error in form.machine.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+                <div id="adminDryerSummary" class="admin-dryer-summary mt-3">
+                    <div class="text-muted small">Select a dryer to view its service configuration.</div>
+                </div>
+            </div>
+            {% else %}
+            {{ form.machine }}
+            {% if machine %}
+            <div class="selected-dryer-grid mb-4">
+                <div class="selected-dryer-card">
+                    <small>Dryer Name</small>
+                    <strong>{{ machine.name }}</strong>
+                </div>
+                <div class="selected-dryer-card">
+                    <small>Dryer Type</small>
+                    <strong>{{ machine.get_dryer_service_type_display }}</strong>
+                </div>
+                <div class="selected-dryer-card">
+                    <small>Pricing Setup</small>
+                    <strong>{{ machine.get_dryer_pricing_type_display }}</strong>
+                </div>
+                <div class="selected-dryer-card">
+                    <small>Configured Rate</small>
+                    <strong>{{ machine.get_rate_display }}</strong>
+                </div>
+            </div>
+            {% endif %}
+            {% endif %}
+
+            {% if not form.is_admin_booking and not machine %}
+            <div class="alert alert-warning mb-4">
+                <strong>No dryer is configured yet.</strong> Please ask the administrator to add a dryer service first.
+            </div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">{{ form.renter_name.label }}</label>
+                    <div class="position-relative">
+                        {{ form.renter_name }}
+                        {% if form.is_admin_booking %}
+                        <div id="dryerMemberSuggestions" class="list-group position-absolute w-100 shadow-sm" style="z-index:30; display:none;"></div>
+                        {% endif %}
+                    </div>
+                    {% for error in form.renter_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">{{ form.renter_contact_number.label }}</label>
+                    {{ form.renter_contact_number }}
+                    {% for error in form.renter_contact_number.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">{{ form.farm_location.label }}</label>
+                    {{ form.farm_location }}
+                    {% for error in form.farm_location.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
+                {% if form.is_admin_booking %}
+                <div class="col-12">
+                    <div class="d-flex align-items-center gap-2">
+                        <span id="dryerMemberBadge" class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Type to search</span>
+                        <small class="text-muted">Pick a verified member to autofill details, or continue with a walk-in customer.</small>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="col-md-4">
+                    <label class="form-label">{{ form.rental_date.label }}</label>
+                    {{ form.rental_date }}
+                    {% for error in form.rental_date.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
+                <div class="col-md-8">
+                    <label class="form-label">{{ form.rental_type.label }}</label>
+                    <div class="rental-type-grid">
+                        {% for radio in form.rental_type %}
+                        <label class="rental-type-card" for="{{ radio.id_for_label }}">
+                            {{ radio.tag }}
+                            <span>
+                                <strong>{{ radio.choice_label }}</strong><br>
+                                <small class="text-muted">
+                                    {% if radio.data.value == 'until_dried' %}
+                                    Request the dryer by date, add the rice grain details, and wait for admin evaluation and estimated completion.
+                                    {% else %}
+                                    Choose a start time and number of hours. The system computes the end time automatically.
+                                    {% endif %}
+                                </small>
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% for error in form.rental_type.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
+                <div id="untilDriedFields" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.quantity.label }}</label>
+                        {{ form.quantity }}
+                        {% for error in form.quantity.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        {% if form.quantity.help_text %}<div class="form-text">{{ form.quantity.help_text }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label">{{ form.goods_description.label }}</label>
+                        {{ form.goods_description }}
+                        {% for error in form.goods_description.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div id="hourlyFields" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.start_time.label }}</label>
+                        {{ form.start_time }}
+                        {% for error in form.start_time.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.requested_hours.label }}</label>
+                        {{ form.requested_hours }}
+                        {% for error in form.requested_hours.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Computed End Time</label>
+                        <div id="dryerComputedEndTime" class="form-control bg-light">Set start time and hours</div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div id="dryerPricingNote" class="schedule-note">
+                        Select a dryer to view the applicable pricing behavior.
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">{{ form.notes.label }}</label>
+                    {{ form.notes }}
+                    {% for error in form.notes.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Request Summary</label>
+                    <div id="dryerEstimate" class="summary-box">Select a dryer to review the service summary.</div>
+                </div>
+
+                <div class="col-12">
+                    <div class="availability-panel">
+                        <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-2">
+                            <div>
+                                <h3 class="h6 mb-1">Availability for Selected Date</h3>
+                                <p id="availabilityLead" class="text-muted small mb-0">Choose a rental date to review the selected dryer availability.</p>
+                            </div>
+                        </div>
+                        <div id="selectedDateAvailability">
+                            <div class="text-muted small">Choose a dryer and rental date to view availability.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" id="dryerSubmitButton" class="btn btn-primary">
+                    {% if form.is_admin_booking %}
+                        {% if action == 'Create' %}Create Dryer Assignment{% else %}Update Dryer Assignment{% endif %}
+                    {% else %}
+                        {% if action == 'Create' %}Submit Dryer Service Request{% else %}Update Dryer Service Request{% endif %}
+                    {% endif %}
+                </button>
+                <a href="{% url 'machines:dryer_rental_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/member-autocomplete.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    {% if form.is_admin_booking %}
+    BufiaMemberAutocomplete.init({
+        endpoint: "{% url 'machines:member_autocomplete' %}",
+        nameInputId: "id_renter_name",
+        selectedMemberId: "id_selected_member_id",
+        contactInputId: "id_renter_contact_number",
+        addressInputId: "id_farm_location",
+        resultsId: "dryerMemberSuggestions",
+        badgeId: "dryerMemberBadge"
+    });
+    {% endif %}
+
+    const dryerOptions = JSON.parse('{{ dryer_options_json|default:"[]"|escapejs }}');
+    const machineField = document.getElementById('{{ form.machine.id_for_label|default:"id_machine" }}');
+    const dateField = document.getElementById('{{ form.rental_date.id_for_label }}');
+    const startTimeField = document.getElementById('{{ form.start_time.id_for_label|default:"id_start_time" }}');
+    const hoursField = document.getElementById('{{ form.requested_hours.id_for_label|default:"id_requested_hours" }}');
+    const rentalTypeFields = document.querySelectorAll('input[name="{{ form.rental_type.html_name|default:"rental_type" }}"]');
+    const goodsField = document.getElementById('{{ form.goods_description.id_for_label|default:"id_goods_description" }}');
+    const quantityField = document.getElementById('{{ form.quantity.id_for_label|default:"id_quantity" }}');
+    const hourlyFields = document.getElementById('hourlyFields');
+    const untilDriedFields = document.getElementById('untilDriedFields');
+    const adminDryerSummary = document.getElementById('adminDryerSummary');
+    const pricingNote = document.getElementById('dryerPricingNote');
+    const estimateBox = document.getElementById('dryerEstimate');
+    const availabilityBox = document.getElementById('selectedDateAvailability');
+    const availabilityLead = document.getElementById('availabilityLead');
+    const submitButton = document.getElementById('dryerSubmitButton');
+    const computedEndTime = document.getElementById('dryerComputedEndTime');
+    const rentalTypeCards = Array.from(document.querySelectorAll('.rental-type-card'));
+    const isUpdateFlow = {% if action == 'Update' %}true{% else %}false{% endif %};
+    const selectedMachineId = '{{ selected_machine_id|default:""|escapejs }}';
+
+    function findDryerById(id) {
+        return dryerOptions.find((item) => String(item.id) === String(id)) || null;
+    }
+
+    function getSelectedDryer() {
+        if (!machineField) {
+            return dryerOptions[0] || null;
+        }
+
+        const selectedId = String(machineField.value || '').trim();
+        if (selectedId) {
+            return findDryerById(selectedId);
+        }
+
+        if (machineField.tagName === 'SELECT') {
+            return null;
+        }
+
+        return dryerOptions[0] || null;
+    }
+
+    function toMinutes(value) {
+        if (!value || !String(value).includes(':')) {
+            return null;
+        }
+        const parts = String(value).split(':');
+        const hours = Number(parts[0]);
+        const minutes = Number(parts[1]);
+        if (Number.isNaN(hours) || Number.isNaN(minutes)) {
+            return null;
+        }
+        return (hours * 60) + minutes;
+    }
+
+    function formatMinutes(totalMinutes) {
+        if (totalMinutes === null) {
+            return 'Not set';
+        }
+        const hours24 = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        const suffix = hours24 >= 12 ? 'PM' : 'AM';
+        let hours12 = hours24 % 12;
+        if (hours12 === 0) {
+            hours12 = 12;
+        }
+        return `${hours12}:${String(minutes).padStart(2, '0')} ${suffix}`;
+    }
+
+    function syncRentalTypeCards() {
+        rentalTypeCards.forEach((card) => {
+            const input = card.querySelector('input[type="radio"]');
+            card.classList.toggle('is-active', Boolean(input && input.checked));
+        });
+    }
+
+    function getSelectedRentalType() {
+        const checked = Array.from(rentalTypeFields || []).find((input) => input.checked);
+        return checked ? checked.value : 'until_dried';
+    }
+
+    function parseDecimalValue(value) {
+        const parsed = Number.parseFloat(value || '0');
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function parseSackQuantity(value) {
+        const match = String(value || '')
+            .toLowerCase()
+            .replace(/,/g, '')
+            .match(/(\d+(?:\.\d+)?)/);
+        return match ? parseDecimalValue(match[1]) : 0;
+    }
+
+    function getSharedCapacityInfo(selectedDryer, dateStr) {
+        if (!selectedDryer || !dateStr) {
+            return null;
+        }
+
+        const totalCapacity = parseDecimalValue(selectedDryer.shared_capacity_sacks);
+        const usedCapacity = (selectedDryer.events || []).reduce((sum, event) => {
+            if (!event.locked || !event.uses_shared_capacity) {
+                return sum;
+            }
+            const eventStart = event.start;
+            const eventEnd = event.service_end || event.start;
+            if (eventStart <= dateStr && eventEnd >= dateStr) {
+                return sum + parseDecimalValue(event.quantity_sacks);
+            }
+            return sum;
+        }, 0);
+        const remainingCapacity = Math.max(totalCapacity - usedCapacity, 0);
+        const requestedSacks = parseSackQuantity(quantityField ? quantityField.value : '');
+
+        return {
+            totalCapacity,
+            usedCapacity,
+            remainingCapacity,
+            requestedSacks,
+            exceedsCapacity: requestedSacks > 0 && requestedSacks > remainingCapacity,
+        };
+    }
+
+    function renderAdminSummary(selectedDryer) {
+        if (!adminDryerSummary) {
+            return;
+        }
+
+        if (!selectedDryer) {
+            adminDryerSummary.innerHTML = '<div class="text-muted small">Select a dryer from the dropdown to view its service configuration.</div>';
+            return;
+        }
+
+        adminDryerSummary.innerHTML = `
+            <dl>
+                <dt>Dryer Name</dt>
+                <dd>${selectedDryer.name}</dd>
+                <dt>Dryer Type</dt>
+                <dd>${selectedDryer.type_display}</dd>
+                <dt>Pricing Setup</dt>
+                <dd>${selectedDryer.pricing_type_display || 'Per Hour'}</dd>
+                <dt>Configured Rate</dt>
+                <dd>${selectedDryer.rate_display || 'Price not set'}</dd>
+                <dt>Shared Sack Limit</dt><dd>${parseDecimalValue(selectedDryer.shared_capacity_sacks).toFixed(2)} sacks per date</dd>
+                <dt>Status</dt>
+                <dd>${selectedDryer.status_display}</dd>
+            </dl>
+        `;
+    }
+
+    function renderRentalMode() {
+        const selectedDryer = getSelectedDryer();
+        const supportsHourly = !selectedDryer || selectedDryer.pricing_type === 'hourly';
+        const hourlyInput = Array.from(rentalTypeFields || []).find((input) => input.value === 'hourly');
+        const untilDriedInput = Array.from(rentalTypeFields || []).find((input) => input.value === 'until_dried');
+
+        if (hourlyInput) {
+            hourlyInput.disabled = !supportsHourly;
+            if (!supportsHourly && hourlyInput.checked && untilDriedInput) {
+                untilDriedInput.checked = true;
+            }
+        }
+
+        rentalTypeCards.forEach((card) => {
+            const input = card.querySelector('input[type="radio"]');
+            if (input && input.value === 'hourly') {
+                card.classList.toggle('is-disabled', !supportsHourly);
+                const helpText = card.querySelector('small');
+                if (helpText) {
+                    helpText.textContent = supportsHourly
+                        ? 'Choose a start time and number of hours. The system computes the end time automatically.'
+                        : 'This dryer is not billed by hour. Use the Until Dried request flow for the saved pricing setup.';
+                }
+            }
+        });
+
+        const rentalType = getSelectedRentalType();
+        const isHourly = rentalType === 'hourly';
+
+        syncRentalTypeCards();
+
+        if (hourlyFields) {
+            hourlyFields.style.display = isHourly ? '' : 'none';
+        }
+        if (untilDriedFields) {
+            untilDriedFields.style.display = isHourly ? 'none' : '';
+        }
+        if (startTimeField) {
+            startTimeField.required = isHourly;
+        }
+        if (hoursField) {
+            hoursField.required = isHourly;
+        }
+        if (goodsField) {
+            goodsField.required = !isHourly;
+        }
+        if (quantityField) {
+            quantityField.required = !isHourly;
+        }
+
+        if (computedEndTime) {
+            computedEndTime.textContent = 'Set start time and hours';
+        }
+
+        if (pricingNote) {
+            pricingNote.innerHTML = isHourly
+                ? '<strong>By Hour flow:</strong> choose the rental date, start time, and number of hours. The system computes the end time and checks overlapping bookings.'
+                : `<strong>${selectedDryer && selectedDryer.pricing_type_display ? selectedDryer.pricing_type_display : 'Until Dried'} flow:</strong> choose the start date, enter the rice grain details and quantity, then wait for admin review, note, and estimated completion scheduling. Dryer units also enforce the saved sack limit for each date. Saved rate: ${selectedDryer && selectedDryer.rate_display ? selectedDryer.rate_display : 'Price not set'}.`;
+        }
+
+        if (availabilityLead) {
+            availabilityLead.textContent = isHourly
+                ? 'Choose a rental date to view approved or active booked dryer time ranges.'
+                : 'Choose a rental date to review active dryer schedules and pending requests for admin review.';
+        }
+    }
+
+    function renderEstimate(selectedDryer) {
+        if (!estimateBox) {
+            return;
+        }
+
+        if (!selectedDryer) {
+            estimateBox.innerHTML = 'Select a dryer to review the service summary.';
+            return;
+        }
+
+        const rentalType = getSelectedRentalType();
+        if (rentalType !== 'hourly') {
+            const goodsDescription = goodsField ? goodsField.value.trim() : '';
+            const quantity = quantityField ? quantityField.value.trim() : '';
+            const sharedCapacity = getSharedCapacityInfo(selectedDryer, dateField ? dateField.value : '');
+            estimateBox.innerHTML = `
+                <strong>Until Dried Request</strong><br>
+                <small>Start date: ${dateField && dateField.value ? dateField.value : 'Not selected'}.</small><br>
+                <small>Rice grain quantity: ${quantity || 'Not entered yet'}.</small><br>
+                <small>Rice grain details: ${goodsDescription || 'Add the rice grain details to complete the request.'}</small>
+                ${sharedCapacity ? `<br><small>Shared dryer capacity: ${sharedCapacity.remainingCapacity.toFixed(2)} of ${sharedCapacity.totalCapacity.toFixed(2)} sacks remaining for this date.</small>` : ''}
+                ${sharedCapacity && sharedCapacity.exceedsCapacity ? '<br><small class="text-danger">Requested sacks exceed the remaining dryer capacity for this date.</small>' : ''}
+            `;
+            return;
+        }
+
+        const startMinutes = startTimeField ? toMinutes(startTimeField.value) : null;
+        const requestedHours = hoursField ? Number(hoursField.value) : null;
+        if (selectedDryer.pricing_type !== 'hourly') {
+            estimateBox.innerHTML = `
+                <strong>Configured Pricing:</strong> ${selectedDryer.rate_display || 'Price not set'}<br>
+                <small>This dryer is saved as ${selectedDryer.pricing_type_display || 'Until Dried'}, so use the Until Dried request flow for matching admin and member pricing.</small>
+            `;
+            if (computedEndTime) {
+                computedEndTime.textContent = 'Available for hourly-priced dryers only';
+            }
+            return;
+        }
+        if (startMinutes === null || !requestedHours || requestedHours <= 0) {
+            estimateBox.innerHTML = `Estimated fee will appear after you choose a start time and number of hours for <strong>${selectedDryer.name}</strong>.`;
+            return;
+        }
+
+        const endMinutes = startMinutes + Math.round(requestedHours * 60);
+        const rate = Number(selectedDryer.hourly_rate || '0');
+        const total = requestedHours * rate;
+        if (computedEndTime) {
+            computedEndTime.textContent = formatMinutes(endMinutes);
+        }
+
+        estimateBox.innerHTML = `
+            <strong>Estimated Fee:</strong> PHP ${total.toFixed(2)}<br>
+            <small>${selectedDryer.name}: ${formatMinutes(startMinutes)} to ${formatMinutes(endMinutes)} | ${requestedHours.toFixed(2)} hour(s) at PHP ${rate.toFixed(2)} / hour</small>
+        `;
+    }
+
+    function renderAvailability(selectedDryer) {
+        if (!availabilityBox) {
+            return;
+        }
+
+        if (!selectedDryer) {
+            availabilityBox.innerHTML = '<div class="text-muted small">Choose a dryer and rental date to view availability.</div>';
+            return;
+        }
+
+        const dateStr = dateField ? dateField.value : '';
+        const rentalType = getSelectedRentalType();
+        if (!dateStr) {
+            availabilityBox.innerHTML = '<div class="text-muted small">Choose a rental date to view availability for the selected dryer.</div>';
+            return;
+        }
+
+        const dayEvents = (selectedDryer.events || []).filter((event) => {
+            if (rentalType !== 'hourly') {
+                return event.start <= dateStr && (event.service_end || event.start) >= dateStr;
+            }
+            return event.start === dateStr;
+        });
+
+        const selectedStart = startTimeField ? toMinutes(startTimeField.value) : null;
+        const requestedHours = hoursField ? Number(hoursField.value) : null;
+        const selectedEnd = rentalType === 'hourly' && selectedStart !== null && requestedHours
+            ? selectedStart + Math.round(requestedHours * 60)
+            : null;
+        const sharedCapacity = rentalType !== 'hourly'
+            ? getSharedCapacityInfo(selectedDryer, dateStr)
+            : null;
+
+        if (!dayEvents.length && !sharedCapacity) {
+            availabilityBox.innerHTML = '<div class="text-muted small">No dryer rentals are recorded for this date yet.</div>';
+            return;
+        }
+
+        let html = '<div class="availability-list">';
+        if (sharedCapacity) {
+            html += `
+                <div class="availability-item">
+                    <strong>Shared Dryer Capacity</strong>
+                    <div class="small text-muted">Used ${sharedCapacity.usedCapacity.toFixed(2)} of ${sharedCapacity.totalCapacity.toFixed(2)} sacks on ${dateStr}.</div>
+                    <div class="small ${sharedCapacity.exceedsCapacity ? 'text-danger' : 'text-success'} mt-1">
+                        Remaining capacity: ${sharedCapacity.remainingCapacity.toFixed(2)} sacks.
+                    </div>
+                    ${sharedCapacity.exceedsCapacity ? '<div class="small text-danger mt-1">The requested quantity is above the remaining sack limit, so this dryer request cannot be submitted for this date.</div>' : ''}
+                </div>
+            `;
+        }
+        dayEvents.forEach((event) => {
+            const eventStart = toMinutes(event.start_time);
+            const eventEnd = toMinutes(event.end_time);
+            const overlap = event.locked && rentalType === 'hourly'
+                && eventStart !== null
+                && eventEnd !== null
+                && selectedStart !== null
+                && selectedEnd !== null
+                && eventStart < selectedEnd
+                && eventEnd > selectedStart;
+            const isActiveUntilDried = event.locked && rentalType !== 'hourly';
+
+            html += `
+                <div class="availability-item">
+                    <strong>${event.pricing_type_label} | ${event.range_label}</strong>
+                    <div class="small text-muted">${event.booked_by} | ${event.status_label}</div>
+                    ${event.service_end && event.service_end !== event.start ? `<div class="small text-muted">Blocked range: ${event.start} to ${event.service_end}</div>` : ''}
+                    ${event.uses_shared_capacity ? `<div class="small text-muted">Shared capacity in use: ${parseDecimalValue(event.quantity_sacks).toFixed(2)} sacks.</div>` : ''}
+                    ${overlap ? '<div class="small text-danger mt-1">This approved or active booking overlaps with the selected schedule.</div>' : ''}
+                    ${isActiveUntilDried ? '<div class="small text-muted mt-1">This approved or active until-dried booking is already using the dryer on this date and will be included in admin review.</div>' : ''}
+                    ${!event.locked ? '<div class="small text-muted mt-1">Pending request only. It does not reserve the dryer yet.</div>' : ''}
+                </div>
+            `;
+        });
+        html += '</div>';
+        availabilityBox.innerHTML = html;
+    }
+
+    function syncDryerUI() {
+        const selectedDryer = getSelectedDryer();
+
+        renderAdminSummary(selectedDryer);
+        renderRentalMode();
+        renderEstimate(selectedDryer);
+        renderAvailability(selectedDryer);
+
+        if (submitButton) {
+            const sharedCapacity = selectedDryer && getSelectedRentalType() !== 'hourly'
+                ? getSharedCapacityInfo(selectedDryer, dateField ? dateField.value : '')
+                : null;
+            submitButton.disabled = !selectedDryer
+                || (!selectedDryer.is_requestable && !isUpdateFlow)
+                || Boolean(sharedCapacity && sharedCapacity.exceedsCapacity);
+        }
+    }
+
+    if (machineField && selectedMachineId && !String(machineField.value || '').trim()) {
+        machineField.value = selectedMachineId;
+    }
+
+    if (machineField) {
+        machineField.addEventListener('change', syncDryerUI);
+        machineField.addEventListener('input', syncDryerUI);
+    }
+    if (dateField) {
+        dateField.addEventListener('change', syncDryerUI);
+        dateField.addEventListener('input', syncDryerUI);
+    }
+    if (startTimeField) {
+        startTimeField.addEventListener('input', syncDryerUI);
+        startTimeField.addEventListener('change', syncDryerUI);
+    }
+    if (hoursField) {
+        hoursField.addEventListener('input', syncDryerUI);
+        hoursField.addEventListener('change', syncDryerUI);
+    }
+    if (goodsField) {
+        goodsField.addEventListener('input', syncDryerUI);
+    }
+    if (quantityField) {
+        quantityField.addEventListener('input', syncDryerUI);
+    }
+    if (rentalTypeFields.length) {
+        rentalTypeFields.forEach((input) => input.addEventListener('change', syncDryerUI));
+    }
+
+    syncDryerUI();
+});
+</script>
+{% endblock %}

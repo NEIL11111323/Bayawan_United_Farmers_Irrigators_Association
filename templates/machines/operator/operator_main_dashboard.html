@@ -1,0 +1,561 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Operator Dashboard - BUFIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Workflow Strip specific styles */
+    .operator-hero__time {
+        min-width: 150px;
+        padding: 0.55rem 0.65rem;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: inherit;
+        text-align: right;
+        font-size: 0.76rem;
+    }
+
+    .workflow-strip {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0.35rem;
+        margin-top: 0.6rem;
+    }
+
+    .workflow-stage {
+        background: rgba(4, 120, 87, 0.05);
+        border: 1px solid rgba(4, 120, 87, 0.1);
+        border-radius: 10px;
+        padding: 0.5rem 0.6rem;
+        font-size: 0.7rem;
+        line-height: 1.3;
+    }
+
+    .workflow-stage strong {
+        display: block;
+        font-size: 0.72rem;
+        margin-bottom: 0.18rem;
+    }
+
+    .operator-panel {
+        height: 100%;
+        margin-bottom: 0.35rem;
+    }
+
+    .note-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 0.55rem 0.65rem;
+        color: #475569;
+        font-size: 0.74rem;
+    }
+
+    .job-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 0.55rem 0.65rem;
+        margin-bottom: 0.35rem;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+
+    .job-card.priority {
+        border-color: #f59e0b;
+        background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%);
+    }
+
+    .job-card.harvest {
+        border-color: #10b981;
+        background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);
+    }
+
+    .job-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.5rem;
+        margin-bottom: 0.45rem;
+    }
+
+    .job-head h6 {
+        margin: 0 0 0.12rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .job-meta {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 0.35rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .job-meta-item {
+        background: #f8fafc;
+        border-radius: 6px;
+        padding: 0.35rem 0.45rem;
+        font-size: 0.7rem;
+    }
+
+    .job-meta-item small {
+        display: block;
+        color: #64748b;
+        margin-bottom: 0.1rem;
+    }
+
+    .action-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+    }
+
+    .badge-soft {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 0.22rem 0.55rem;
+        font-size: 0.68rem;
+        font-weight: 700;
+    }
+
+    .badge-assigned { background: #dbeafe; color: #1d4ed8; }
+    .badge-active { background: #fef3c7; color: #b45309; }
+    .badge-harvest { background: #dcfce7; color: #15803d; }
+    .badge-finalized { background: #ccfbf1; color: #0f766e; }
+
+    .empty-box {
+        border: 1px dashed #cbd5e1;
+        border-radius: 10px;
+        padding: 0.8rem;
+        text-align: center;
+        color: #64748b;
+        background: #fff;
+        font-size: 0.8rem;
+    }
+
+    .operator-rule-list {
+        display: grid;
+        gap: 0.5rem;
+    }
+
+    .operator-rule-item {
+        display: flex;
+        gap: 0.5rem;
+        align-items: flex-start;
+    }
+
+    .operator-rule-number {
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        background: #dcfce7;
+        color: #166534;
+        font-weight: 700;
+        font-size: 0.72rem;
+    }
+
+    @media (max-width: 991px) {
+        .workflow-strip {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .operator-hero__time {
+            text-align: left;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .workflow-strip {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow">System Universal Operator View</span>
+            <h1 class="app-page__title">Operator Dashboard</h1>
+            <p class="app-page__subtitle">{{ user.get_full_name|default:user.username }} · Follow the assigned-to-finalized workflow.</p>
+        </div>
+        <div class="app-page__actions">
+            <div class="operator-hero__time">
+                <div>{{ "now"|date:"l, F d, Y" }}</div>
+                <div>{{ "now"|date:"h:i A" }}</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Workflow Indicators -->
+    <div class="page-content-card border-0 bg-transparent p-0 shadow-none" style="margin-bottom: 0.35rem;">
+        <div class="workflow-strip">
+            <div class="workflow-stage">
+                <strong>Assigned</strong>
+                Admin has assigned the job and payment is already confirmed.
+            </div>
+            <div class="workflow-stage">
+                <strong>Accepted</strong>
+                Review the assignment and open the job details.
+            </div>
+            <div class="workflow-stage">
+                <strong>Ongoing</strong>
+                Start and perform the machine operation.
+            </div>
+            <div class="workflow-stage">
+                <strong>Work Completed</strong>
+                Finish the field work before harvest reporting.
+            </div>
+            <div class="workflow-stage">
+                <strong>Harvest Recorded</strong>
+                Submit total sacks harvested for non-cash payment jobs.
+            </div>
+            <div class="workflow-stage">
+                <strong>Share Confirmed</strong>
+                Admin receives BUFIA share and the rental is finalized.
+            </div>
+        </div>
+    </div>
+
+        <div class="page-stat-grid">
+            <div class="page-stat-card page-stat-card--info">
+                <div class="page-stat-card__icon">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+                <div class="page-stat-card__content">
+                    <p class="page-stat-card__label">Assigned Jobs</p>
+                    <p class="page-stat-card__value">{{ stats.total_assigned }}</p>
+                    <p class="page-stat-card__meta">Ready for operator review</p>
+                </div>
+            </div>
+            <div class="page-stat-card page-stat-card--warning">
+                <div class="page-stat-card__icon">
+                    <i class="fas fa-person-digging"></i>
+                </div>
+                <div class="page-stat-card__content">
+                    <p class="page-stat-card__label">Active Job</p>
+                    <p class="page-stat-card__value">{{ stats.ongoing }}</p>
+                    <p class="page-stat-card__meta">Only one ongoing task is allowed</p>
+                </div>
+            </div>
+            <div class="page-stat-card page-stat-card--success">
+                <div class="page-stat-card__icon">
+                    <i class="fas fa-wheat-awn"></i>
+                </div>
+                <div class="page-stat-card__content">
+                    <p class="page-stat-card__label">Harvest To Submit</p>
+                    <p class="page-stat-card__value">{{ stats.pending_harvest }}</p>
+                    <p class="page-stat-card__meta">Waiting for non-cash payment harvest reporting</p>
+                </div>
+            </div>
+            <div class="page-stat-card page-stat-card--primary">
+                <div class="page-stat-card__icon">
+                    <i class="fas fa-circle-check"></i>
+                </div>
+                <div class="page-stat-card__content">
+                    <p class="page-stat-card__label">Finalized Jobs</p>
+                    <p class="page-stat-card__value">{{ stats.total_completed }}</p>
+                    <p class="page-stat-card__meta">Completed and confirmed by admin</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <div class="page-content-card operator-panel">
+                    <div class="page-content-card__header">
+                        <div>
+                            <h5 class="page-content-card__title">Next Priority</h5>
+                            <p class="page-content-card__text">Focus on the current active work before taking a new assignment.</p>
+                        </div>
+                    </div>
+                    {% if ongoing_job %}
+                    <div class="job-card priority">
+                        <div class="job-head">
+                            <div>
+                                <h6>{{ ongoing_job.machine.name }}</h6>
+                                <div class="text-muted small">Current active job for {{ ongoing_job.user.get_full_name }}</div>
+                            </div>
+                            <span class="badge-soft badge-active">
+                                {% if ongoing_job.operator_status == 'traveling' %}Accepted
+                                {% elif ongoing_job.operator_status == 'operating' %}Ongoing
+                                {% elif ongoing_job.operator_status == 'completed' or ongoing_job.operator_status == 'harvest_complete' %}Work Completed
+                                {% else %}{{ ongoing_job.get_operator_status_display }}{% endif %}
+                            </span>
+                        </div>
+
+                        <div class="job-meta">
+                            <div class="job-meta-item">
+                                <small>Farmer</small>
+                                <strong>{{ ongoing_job.user.get_full_name }}</strong>
+                            </div>
+                            <div class="job-meta-item">
+                                <small>Location</small>
+                                <strong>{{ ongoing_job.field_location|default:"Not specified" }}</strong>
+                            </div>
+                            <div class="job-meta-item">
+                                <small>Payment Type</small>
+                                <strong>{{ ongoing_job.workflow_payment_type_display }}</strong>
+                            </div>
+                            <div class="job-meta-item">
+                                <small>Started</small>
+                                <strong>{{ ongoing_job.actual_handover_date|date:"M d, Y h:i A"|default:"Not started" }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="note-box" style="margin-bottom: 0.5rem;">
+                            {% if ongoing_job.payment_type == 'in_kind' and not ongoing_job.total_harvest_sacks %}
+                            Complete the field work, then submit the total harvested sacks so the system can compute BUFIA share automatically.
+                            {% else %}
+                            Continue this job before taking another assignment. Operators can only have one ongoing job at a time.
+                            {% endif %}
+                        </div>
+
+                        <div class="action-row">
+                            <a href="{% url 'machines:operator_job_detail' ongoing_job.id %}" class="btn btn-primary btn-sm">
+                                Open Active Job
+                            </a>
+                            {% if ongoing_job.payment_type == 'in_kind' and not ongoing_job.total_harvest_sacks %}
+                            <a href="{% url 'machines:operator_harvest_jobs' %}" class="btn btn-outline-success btn-sm">
+                                Submit Harvest
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% elif urgent_jobs %}
+                    {% with job=urgent_jobs.first %}
+                    <div class="job-card priority">
+                        <div class="job-head">
+                            <div>
+                                <h6>{{ job.machine.name }}</h6>
+                                <div class="text-muted small">Assigned job scheduled for immediate attention</div>
+                            </div>
+                            <span class="badge-soft badge-assigned">Assigned</span>
+                        </div>
+                        <div class="job-meta">
+                            <div class="job-meta-item">
+                                <small>Farmer</small>
+                                <strong>{{ job.user.get_full_name }}</strong>
+                            </div>
+                            <div class="job-meta-item">
+                                <small>Schedule</small>
+                                <strong>{{ job.start_date|date:"M d, Y" }}</strong>
+                            </div>
+                            <div class="job-meta-item">
+                                <small>Payment</small>
+                                <strong>{{ job.get_payment_status_display }}</strong>
+                            </div>
+                        </div>
+                        <div class="note-box" style="margin-bottom: 0.5rem;">
+                            Review this assignment first. Acceptance is blocked until payment is confirmed and you do not have another active job.
+                        </div>
+                        <div class="action-row">
+                            <a href="{% url 'machines:operator_job_detail' job.id %}" class="btn btn-primary btn-sm">
+                                Review Assignment
+                            </a>
+                            {% if job.payment_ready_for_operator %}
+                            <form method="post" action="{% url 'machines:operator_accept_job' job.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    Accept Task
+                                </button>
+                            </form>
+                            {% else %}
+                            <button type="button" class="btn btn-outline-secondary btn-sm" disabled>
+                                Waiting for Payment
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endwith %}
+                    {% else %}
+                    <div class="empty-box">
+                        No active or urgent assignments right now.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="page-content-card operator-panel">
+                    <div class="page-content-card__header">
+                        <div>
+                            <h5 class="page-content-card__title">Assigned Jobs</h5>
+                            <p class="page-content-card__text">Review upcoming tasks and accept only when the workflow requirements are met.</p>
+                        </div>
+                    </div>
+                    {% if assigned_jobs %}
+                        {% for job in assigned_jobs %}
+                        <div class="job-card">
+                            <div class="job-head">
+                                <div>
+                                    <h6>{{ job.machine.name }}</h6>
+                                    <div class="text-muted small">{{ job.user.get_full_name }}</div>
+                                </div>
+                                <span class="badge-soft badge-assigned">Assigned</span>
+                            </div>
+
+                            <div class="job-meta">
+                                <div class="job-meta-item">
+                                    <small>Schedule</small>
+                                    <strong>{{ job.start_date|date:"M d, Y" }}</strong>
+                                </div>
+                                <div class="job-meta-item">
+                                    <small>Location</small>
+                                    <strong>{{ job.field_location|default:"Not specified" }}</strong>
+                                </div>
+                                <div class="job-meta-item">
+                                    <small>Payment</small>
+                                    <strong>{{ job.get_payment_status_display }}</strong>
+                                </div>
+                                <div class="job-meta-item">
+                                    <small>Flow</small>
+                                    <strong>{{ job.workflow_payment_type_display }}</strong>
+                                </div>
+                            </div>
+
+                            <div class="action-row">
+                                <a href="{% url 'machines:operator_job_detail' job.id %}" class="btn btn-outline-primary btn-sm">
+                                    View Details
+                                </a>
+                                {% if not ongoing_job and job.payment_ready_for_operator %}
+                                <form method="post" action="{% url 'machines:operator_accept_job' job.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success btn-sm">
+                                        Accept Task
+                                    </button>
+                                </form>
+                                {% elif ongoing_job %}
+                                <button type="button" class="btn btn-outline-secondary btn-sm" disabled>
+                                    Finish current job first
+                                </button>
+                                {% else %}
+                                <button type="button" class="btn btn-outline-secondary btn-sm" disabled>
+                                    Waiting for payment confirmation
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="empty-box">No assigned jobs at the moment.</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="page-content-card operator-panel">
+                    <div class="page-content-card__header">
+                        <div>
+                            <h5 class="page-content-card__title">Operator Rules</h5>
+                            <p class="page-content-card__text">These controls keep the machine workflow aligned with the full system process.</p>
+                        </div>
+                    </div>
+                    <div class="note-box">
+                        <div class="operator-rule-list">
+                            <div class="operator-rule-item">
+                                <span class="operator-rule-number">1</span>
+                                <div>Payment must be confirmed before a job can start.</div>
+                            </div>
+                            <div class="operator-rule-item">
+                                <span class="operator-rule-number">2</span>
+                                <div>You can only have one ongoing job at a time.</div>
+                            </div>
+                            <div class="operator-rule-item">
+                                <span class="operator-rule-number">3</span>
+                                <div>Harvest sacks are submitted only by the operator.</div>
+                            </div>
+                            <div class="operator-rule-item">
+                                <span class="operator-rule-number">4</span>
+                                <div>Admin confirms BUFIA share received before finalization.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="page-content-card operator-panel">
+                    <div class="page-content-card__header">
+                        <div>
+                            <h5 class="page-content-card__title">Harvest Queue</h5>
+                            <p class="page-content-card__text">In-kind jobs needing sack totals from the operator.</p>
+                        </div>
+                    </div>
+                    {% if pending_harvest %}
+                        {% for job in pending_harvest %}
+                        <div class="job-card harvest">
+                            <div class="job-head">
+                                <div>
+                                    <h6>{{ job.machine.name }}</h6>
+                                    <div class="text-muted small">{{ job.user.get_full_name }}</div>
+                                </div>
+                                <span class="badge-soft badge-harvest">Harvest Needed</span>
+                            </div>
+                            <div class="job-meta">
+                                <div class="job-meta-item">
+                                    <small>Current Step</small>
+                                    <strong>{{ job.get_operator_status_display }}</strong>
+                                </div>
+                                <div class="job-meta-item">
+                                    <small>Started</small>
+                                    <strong>{{ job.actual_handover_date|date:"M d, Y"|default:"-" }}</strong>
+                                </div>
+                            </div>
+                            <div class="action-row">
+                                <a href="{% url 'machines:operator_job_detail' job.id %}" class="btn btn-outline-primary btn-sm">
+                                    Open Job
+                                </a>
+                                <a href="{% url 'machines:operator_harvest_jobs' %}" class="btn btn-success btn-sm">
+                                    Submit Harvest
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="empty-box">No harvest submissions are waiting right now.</div>
+                    {% endif %}
+                </div>
+
+                <div class="page-content-card operator-panel">
+                    <div class="page-content-card__header">
+                        <div>
+                            <h5 class="page-content-card__title">Recently Finalized</h5>
+                            <p class="page-content-card__text">Jobs that already completed the operator-to-admin workflow.</p>
+                        </div>
+                    </div>
+                    {% if completed_jobs %}
+                        {% for job in completed_jobs %}
+                        <div class="job-card" style="margin-bottom: 0.25rem;">
+                            <div class="job-head" style="margin-bottom: 0.25rem;">
+                                <div>
+                                    <h6>{{ job.machine.name }}</h6>
+                                    <div class="text-muted small">{{ job.user.get_full_name }}</div>
+                                </div>
+                                <span class="badge-soft badge-finalized">Finalized</span>
+                            </div>
+                            <div class="job-meta">
+                                <div class="job-meta-item">
+                                    <small>Completed</small>
+                                    <strong>{{ job.actual_completion_time|date:"M d, Y h:i A"|default:"-" }}</strong>
+                                </div>
+                                <div class="job-meta-item">
+                                    <small>Payment Flow</small>
+                                    <strong>{{ job.workflow_payment_type_display }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="empty-box">No finalized jobs yet.</div>
+                    {% endif %}
+                </div>
+            </div>
+    </div>
+</div>
+{% endblock %}

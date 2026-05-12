@@ -1,0 +1,771 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% load verification_tags %}
+
+{% block title %}{{ machine.name }} - BUFIA Management System{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/pages/machine-detail.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system machine-detail-page">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas fa-tractor"></i> Equipment Detail</span>
+            <h1 class="app-page__title mb-0">{{ machine.name }}</h1>
+            <p class="app-page__subtitle">Review machine details, availability, pricing, and related operational records in one organized page.</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'machines:machine_list' %}" class="btn btn-outline-secondary app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>Back
+            </a>
+        </div>
+    </section>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <!-- Machine Images Carousel -->
+            <div class="card mb-4">
+                <div class="card-body p-0">
+                    {% if images %}
+                    <div id="machineCarousel" class="carousel slide" data-bs-ride="false" data-bs-interval="false">
+                        <div class="carousel-inner">
+                            {% for img in images %}
+                                <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                                    <img src="{{ img.get_image_url }}" 
+                                         class="carousel-image" 
+                                         alt="{{ img.caption|default:machine.name }}"
+                                         data-zoom="{{ img.get_image_url }}">
+                                    {% if img.caption %}
+                                        <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded">
+                                            <p>{{ img.caption }}</p>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        
+                        {% if images|length > 1 %}
+                            <button class="carousel-control-prev" type="button" data-bs-target="#machineCarousel" data-bs-slide="prev">
+                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Previous</span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#machineCarousel" data-bs-slide="next">
+                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Next</span>
+                            </button>
+                        {% endif %}
+                    </div>
+                    
+                    {% if images|length > 1 %}
+                        <div class="thumbnail-gallery">
+                            {% for img in images %}
+                                <img src="{{ img.get_image_url }}" 
+                                     class="thumbnail {% if forloop.first %}active{% endif %}" 
+                                     alt="{{ img.caption|default:machine.name }}"
+                                     data-bs-target="#machineCarousel"
+                                     data-bs-slide-to="{{ forloop.counter0 }}">
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% elif machine.get_display_image_url %}
+                    <div class="text-center">
+                        <img src="{{ machine.get_display_image_url }}" class="img-fluid carousel-image" alt="{{ machine.name }}" data-zoom="{{ machine.get_display_image_url }}">
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 bg-light">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="bi bi-image text-secondary mb-3" viewBox="0 0 16 16">
+                            <path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/>
+                            <path d="M2.002 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2h-12zm12 1a1 1 0 0 1 1 1v6.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12V3a1 1 0 0 1 1-1h12z"/>
+                        </svg>
+                        <p class="text-muted">No images available for this machine</p>
+                        {% if user.is_staff or user.role == 'president' or user.role == 'superuser' %}
+                            <div class="alert alert-warning mt-3 mb-0">
+                                <strong>Staff Note:</strong> No images found for this machine. Please add images by editing the machine.
+                            </div>
+                        {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Machine Details -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h1 class="card-title h3 mb-0">{{ machine.name }}</h1>
+                        <span class="badge machine-badge {% if machine.status == 'available' %}bg-success{% elif machine.status == 'maintenance' %}bg-warning{% else %}bg-danger{% endif %}">
+                            {{ machine.get_status_display }}
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-center mt-2">
+                        <span class="badge bg-primary me-2">{{ machine.get_machine_type_display }}</span>
+                        <span class="text-primary h5 mb-0 ms-auto" style="color: var(--primary-color) !important;">{{ machine.get_rate_display }}</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="machine-detail-summary-grid">
+                        <div class="machine-summary-item">
+                            <span class="machine-summary-item__label">Type</span>
+                            <span class="machine-summary-item__value">{{ machine.get_machine_type_display }}</span>
+                        </div>
+                        <div class="machine-summary-item">
+                            <span class="machine-summary-item__label">Payment</span>
+                            <span class="machine-summary-item__value">{{ machine.get_rental_price_type_display }}</span>
+                        </div>
+                        <div class="machine-summary-item">
+                            <span class="machine-summary-item__label">Settlement</span>
+                            <span class="machine-summary-item__value">{{ machine.get_settlement_type_display }}</span>
+                        </div>
+                        <div class="machine-summary-item">
+                            <span class="machine-summary-item__label">Added On</span>
+                            <span class="machine-summary-item__value">{{ machine.created_at|date:"F d, Y" }}</span>
+                        </div>
+                        <div class="machine-summary-item">
+                            <span class="machine-summary-item__label">Acquisition Cost</span>
+                            <span class="machine-summary-item__value">{% if machine.acquisition_amount %}PHP {{ machine.acquisition_amount|floatformat:2 }}{% else %}Not recorded{% endif %}</span>
+                        </div>
+                    </div>
+
+                    <div class="machine-detail-section">
+                        <h5 class="machine-detail-section__title">Machine Details</h5>
+                        <table class="table specs-table mb-0">
+                            <tbody>
+                                <tr>
+                                    <th>Type</th>
+                                    <td>{{ machine.get_machine_type_display }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Status</th>
+                                    <td><span class="badge {% if machine.status == 'available' %}bg-success{% elif machine.status == 'maintenance' %}bg-warning{% else %}bg-danger{% endif %}">{{ machine.get_status_display }}</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Pricing</th>
+                                    <td>{{ machine.get_rate_display }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Brand</th>
+                                    <td>{{ machine.brand_name|default:"Not recorded" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Model</th>
+                                    <td>{{ machine.model_name|default:"Not recorded" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Model Year</th>
+                                    <td>{{ machine.model_year|default:"Not recorded" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Horsepower</th>
+                                    <td>{% if machine.horsepower %}{{ machine.horsepower|floatformat:"-2" }} HP{% else %}Not recorded{% endif %}</td>
+                                </tr>
+                                <tr>
+                                    <th>Acquisition Date</th>
+                                    <td>{% if machine.acquisition_date %}{{ machine.acquisition_date|date:"F d, Y" }}{% else %}Not recorded{% endif %}</td>
+                                </tr>
+                                <tr>
+                                    <th>Acquisition Amount</th>
+                                    <td>{% if machine.acquisition_amount %}PHP {{ machine.acquisition_amount|floatformat:2 }}{% else %}Not recorded{% endif %}</td>
+                                </tr>
+                                <tr>
+                                    <th>Payment Availability</th>
+                                    <td>
+                                        {% if machine.rental_price_type == 'in_kind' %}
+                                            Non-cash payment settlement after harvest
+                                        {% else %}
+                                            {% if machine.allow_online_payment %}Online{% else %}No online{% endif %},
+                                            {% if machine.allow_face_to_face_payment %}Over the counter{% else %}No over-the-counter{% endif %}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% if machine.rental_price_type == 'in_kind' %}
+                                <tr>
+                                    <th>Rice Share Ratio</th>
+                                    <td>{{ machine.get_in_kind_ratio_display }}</td>
+                                </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="machine-detail-section">
+                        <h5 class="machine-detail-section__title">Description</h5>
+                        <p class="machine-description mb-0">{{ machine.description|default:"No description available for this machine." }}</p>
+                    </div>
+
+                    {% if machine.status == 'maintenance' %}
+                    <div class="alert alert-warning mt-4 mb-0">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                            <div>
+                                <h6 class="alert-heading mb-2"><i class="fas fa-screwdriver-wrench me-2"></i>Current Maintenance Issue</h6>
+                                <p class="mb-2">{{ active_maintenance_issue|truncatechars:180 }}</p>
+                                <small class="text-muted">
+                                    {% if active_maintenance_record %}
+                                        {{ active_maintenance_record.get_maintenance_type_display }} started on {{ active_maintenance_record.start_date|date:"M d, Y" }}
+                                        {% if active_maintenance_record.end_date %} and is scheduled through {{ active_maintenance_record.end_date|date:"M d, Y" }}{% endif %}.
+                                    {% else %}
+                                        BUFIA has marked this machine as temporarily unavailable.
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <button
+                                type="button"
+                                class="btn btn-outline-danger btn-sm"
+                                onclick="showMaintenanceIssue(this)"
+                                data-machine-name="{{ machine.name }}"
+                                data-maintenance-type="{{ active_maintenance_record.get_maintenance_type_display|default:'Maintenance' }}"
+                                data-maintenance-status="{{ active_maintenance_record.get_status_display|default:machine.get_status_display }}"
+                                data-start-date="{{ active_maintenance_record.start_date|date:'M d, Y'|default:'Not specified' }}"
+                                data-end-date="{{ active_maintenance_record.end_date|date:'M d, Y'|default:'To be announced' }}"
+                                data-issue="{{ active_maintenance_issue }}">
+                                <i class="fas fa-circle-exclamation me-2"></i>View Issue
+                            </button>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="machine-detail-section machine-detail-section--actions">
+                        <!-- Primary Actions -->
+                        <div class="mb-3">
+                            <h6 class="machine-detail-actions__heading">Primary Actions</h6>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% if machine.status == 'maintenance' %}
+                                <button type="button" class="btn btn-danger" disabled>
+                                    <i class="fas fa-wrench me-2"></i>Under Maintenance
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-danger"
+                                    onclick="showMaintenanceIssue(this)"
+                                    data-machine-name="{{ machine.name }}"
+                                    data-maintenance-type="{{ active_maintenance_record.get_maintenance_type_display|default:'Maintenance' }}"
+                                    data-maintenance-status="{{ active_maintenance_record.get_status_display|default:machine.get_status_display }}"
+                                    data-start-date="{{ active_maintenance_record.start_date|date:'M d, Y'|default:'Not specified' }}"
+                                    data-end-date="{{ active_maintenance_record.end_date|date:'M d, Y'|default:'To be announced' }}"
+                                    data-issue="{{ active_maintenance_issue }}">
+                                    <i class="fas fa-circle-exclamation me-2"></i>View Issue
+                                </button>
+                                {% elif user|is_verified_or_exempt %}
+                                    {% if machine.is_rice_mill %}
+                                    <a href="{% url 'machines:ricemill_appointment_create_for_machine' machine.id %}" class="btn btn-success">
+                                        <i class="fa-solid fa-calendar-plus me-2"></i>Schedule Milling
+                                    </a>
+                                    {% elif machine.is_flatbed_dryer %}
+                                    <a href="{% url 'machines:dryer_rental_create_for_machine' machine.id %}" class="btn btn-success">
+                                        <i class="fa-solid fa-fire-flame-curved me-2"></i>Schedule Dryer Rental
+                                    </a>
+                                    {% else %}
+                                    <a href="{{ machine_rent_preview_url }}" class="btn btn-success">
+                                        <i class="fa-solid fa-handshake me-2"></i>Rent This Machine
+                                    </a>
+                                    <span class="position-relative d-inline-flex">
+                                        <a href="{% url 'machines:rental_package_list' %}" class="btn btn-outline-success">
+                                            <i class="fas fa-layer-group me-2"></i>Book Package
+                                        </a>
+                                        {% if package_notification_count > 0 %}
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ package_notification_count }}</span>
+                                        {% endif %}
+                                    </span>
+                                    {% endif %}
+                                    {% if machine.is_currently_rented %}
+                                    <small class="text-muted d-block mt-2">
+                                        <i class="fas fa-info-circle"></i> Currently in use today. You can still schedule future dates.
+                                    </small>
+                                    {% endif %}
+                                {% else %}
+                                <button type="button" class="btn btn-secondary" onclick="showVerificationModal()">
+                                    <i class="fa-solid fa-handshake me-2"></i>Rent This Machine
+                                </button>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="fas fa-info-circle"></i> Verification required for rentals
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Management Actions -->
+                        <div>
+                            <h6 class="machine-detail-actions__heading">Management</h6>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% if perms.machines.change_machine or user.is_staff or user.role == 'president' or user.role == 'superuser' %}
+                                <a href="{% url 'machines:edit_machine' machine.pk %}" class="btn btn-outline-secondary">
+                                    <i class="fa-regular fa-pen-to-square me-1"></i> Edit
+                                </a>
+                                {% endif %}
+                                {% if perms.machines.delete_machine or user.is_staff or user.role == 'president' or user.role == 'superuser' %}
+                                <a
+                                    href="{% url 'machines:delete_machine' machine.pk %}"
+                                    class="btn btn-outline-danger"
+                                    data-delete-modal="true"
+                                    data-delete-title="Delete Machine"
+                                    data-delete-name="{{ machine.name }}"
+                                    data-delete-confirm="Delete {{ machine.name }}"
+                                    data-delete-cancel="Keep Machine"
+                                    data-delete-requires-text-confirmation="true"
+                                    data-delete-confirmation-word="CONFIRM"
+                                >
+                                    <i class="fa-regular fa-trash-can me-1"></i> Delete
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabbed Interface for Maintenance -->
+            {% if user.is_superuser or user.is_president %}
+            {% if maintenance_records or appointments %}
+            <div class="card shadow-sm">
+                <div class="card-header p-0 border-0" style="background-color: #f9fafb;">
+    <ul class="nav nav-tabs mb-0" id="machineTabs" role="tablist">
+                        {% if maintenance_records %}
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="maintenance-tab" data-bs-toggle="tab" data-bs-target="#maintenance-tab-pane" type="button" role="tab" aria-controls="maintenance-tab-pane" aria-selected="true">
+                                <i class="fas fa-tools me-2"></i><strong>Maintenance Records</strong>
+                            </button>
+                        </li>
+                        {% endif %}
+                        {% if machine.is_rice_mill and appointments %}
+                        {% if machine.is_rice_mill %}
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link {% if not maintenance_records %}active{% endif %}" id="appointments-tab" data-bs-toggle="tab" data-bs-target="#appointments-tab-pane" type="button" role="tab" aria-controls="appointments-tab-pane" aria-selected="{% if not maintenance_records %}true{% else %}false{% endif %}">
+                                <i class="fas fa-calendar-check me-2"></i><strong>Milling Appointments</strong>
+                            </button>
+                        </li>
+                        {% endif %}
+                        {% endif %}
+                    </ul>
+                </div>
+                
+                <div class="card-body p-0">
+                    <div class="tab-content" id="machineTabsContent">
+                        <!-- Maintenance Records Tab -->
+                        {% if maintenance_records %}
+                        <div class="tab-pane fade show active p-4" id="maintenance-tab-pane" role="tabpanel" aria-labelledby="maintenance-tab" tabindex="0">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0">Maintenance Records</h5>
+                                {% if request.user.is_staff or request.user.is_superuser %}
+                                <a href="{% url 'machines:maintenance_create' %}?machine={{ machine.pk }}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-plus me-1"></i> Create Maintenance
+                                </a>
+                                {% endif %}
+                            </div>
+                            
+                            {% if maintenance_records %}
+                            <div class="table-responsive">
+                                <table class="table table-hover table-sm mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Description</th>
+                                            <th>Start Date</th>
+                                            <th>End Date</th>
+                                            <th>Status</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for record in maintenance_records %}
+                                        <tr>
+                                            <td>{{ record.description|truncatewords:10 }}</td>
+                                            <td>{{ record.start_date|date:"M d, Y" }}</td>
+                                            <td>{{ record.end_date|date:"M d, Y" }}</td>
+                                            <td>
+                                                <span class="badge {% if record.status == 'completed' %}bg-success{% elif record.status == 'in_progress' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                                                    {{ record.get_status_display }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="d-flex gap-1 justify-content-end">
+                                                    {% if request.user.is_staff or request.user.is_superuser %}
+                                                    <a href="{% url 'machines:maintenance_detail' record.pk %}" class="btn btn-outline-primary btn-sm" title="View">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    {% if record.status != 'completed' %}
+                                                    <a href="{% url 'machines:maintenance_update' record.pk %}" class="btn btn-outline-secondary btn-sm" title="Edit">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                    {% endif %}
+                                                    {% if record.status == 'scheduled' %}
+                                                    <form method="post" action="{% url 'machines:maintenance_start' record.pk %}" class="d-inline">
+                                                        {% csrf_token %}
+                                                        <button type="submit" class="btn btn-outline-warning btn-sm" title="Start Maintenance">
+                                                            <i class="fas fa-play"></i>
+                                                        </button>
+                                                    </form>
+                                                    {% elif record.status == 'in_progress' %}
+                                                    <a href="{% url 'machines:maintenance_complete' record.pk %}" class="btn btn-outline-success btn-sm" title="Finish Maintenance">
+                                                        <i class="fas fa-check"></i>
+                                                    </a>
+                                                    {% endif %}
+                                                    <a
+                                                        href="{% url 'machines:maintenance_delete' record.pk %}"
+                                                        class="btn btn-outline-danger btn-sm"
+                                                        title="Delete"
+                                                        data-delete-modal="true"
+                                                        data-delete-title="Delete Maintenance Record"
+                                                        data-delete-name="{{ record.machine.name }}"
+                                                        data-delete-confirm="Delete Record"
+                                                        data-delete-cancel="Keep Record"
+                                                        data-delete-details="<strong>Machine:</strong> {{ record.machine.name }}<br><strong>Status:</strong> {{ record.get_status_display }}<br><strong>Issue:</strong> {{ record.description|default:'No issue recorded.' }}"
+                                                    >
+                                                        <i class="fas fa-trash"></i>
+                                                    </a>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="alert alert-info mb-0">
+                                <i class="fas fa-info-circle me-2"></i> No maintenance records found.
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Rice Mill Appointments Tab -->
+                        {% if machine.is_rice_mill and appointments %}
+                        <div class="tab-pane fade {% if not rentals and not maintenance_records %}show active{% endif %} p-4" id="appointments-tab-pane" role="tabpanel" aria-labelledby="appointments-tab" tabindex="0">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0">Milling Appointments</h5>
+                                <a href="{% url 'machines:ricemill_appointment_create_for_machine' machine.pk %}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-plus me-1"></i> New Appointment
+                                </a>
+                            </div>
+                            
+                            {% if appointments %}
+                            <div class="table-responsive">
+                                <table class="table table-hover table-sm mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Client</th>
+                                            <th>Date</th>
+                                            <th>Time Range</th>
+                                            <th>Rice Quantity</th>
+                                            <th>Status</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for appointment in appointments %}
+                                        <tr>
+                                            <td>{{ appointment.user.get_full_name }}</td>
+                                            <td>{{ appointment.appointment_date|date:"M d, Y" }}</td>
+                                            <td>{{ appointment.display_time_range }}</td>
+                                            <td>{{ appointment.rice_quantity }} kg</td>
+                                            <td>
+                                                <span class="badge {% if appointment.status == 'confirmed' %}bg-success{% elif appointment.status == 'approved' %}bg-primary{% elif appointment.status == 'paid' %}bg-info text-dark{% elif appointment.status == 'pending' %}bg-warning text-dark{% elif appointment.status == 'completed' %}bg-dark{% else %}bg-danger{% endif %}">
+                                                    {{ appointment.get_status_display }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                    <div class="btn-group">
+                                                        <a href="{% url 'machines:ricemill_appointment_detail' appointment.pk %}" class="btn btn-outline-primary btn-sm">
+                                                            <i class="fas fa-eye"></i>
+                                                        </a>
+                                                        {% if appointment.status == 'pending' and user.is_staff %}
+                                                        <a href="{% url 'machines:ricemill_appointment_approve' appointment.pk %}" class="btn btn-success btn-sm">
+                                                            <i class="fas fa-check"></i>
+                                                        </a>
+                                                        <a href="{% url 'machines:ricemill_appointment_reject' appointment.pk %}" class="btn btn-danger btn-sm">
+                                                            <i class="fas fa-times"></i>
+                                                        </a>
+                                                        {% endif %}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-info mb-0">
+                                    <i class="fas fa-info-circle"></i> No appointments found.
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Price History -->
+            {% if price_history %}
+            {% if user.is_superuser or user.is_president %}
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold">Price History</h5>
+                    <a href="{% url 'machines:price_history_create' machine.pk %}" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus"></i> New Price
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for record in price_history %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1" style="color: var(--primary-color);">PHP {{ record.price|floatformat:2 }}</h6>
+                                    <small class="text-muted d-block">Current machine pricing: {{ machine.get_rate_display }}</small>
+                                    <small class="text-muted">Started: {{ record.start_date|date:"M d, Y" }}</small>
+                                </div>
+                                {% if record.end_date %}
+                                <small class="text-muted">Ended: {{ record.end_date|date:"M d, Y" }}</small>
+                                {% else %}
+                                <span class="badge bg-success">Current</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endif %}
+            
+            <!-- Similar Machines -->
+            {% if similar_machines %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold">Similar Machines</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for m in similar_machines %}
+                            <a href="{% url 'machines:machine_detail' m.pk %}" class="list-group-item list-group-item-action">
+                                <div class="d-flex align-items-center">
+                                    {% if m.images.exists %}
+                                        {% if m.get_display_image_url %}
+                                            <img src="{{ m.get_display_image_url }}" alt="{{ m.name }}" class="me-3" style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;">
+                                        {% else %}
+                                            <div class="me-3" style="width: 60px; height: 60px; background-color: #f0f2f5; display: flex; align-items: center; justify-content: center; border-radius: 8px;">
+                                                <i class="fas fa-tractor text-secondary"></i>
+                                            </div>
+                                        {% endif %}
+                                    {% elif m.get_display_image_url %}
+                                        <img src="{{ m.get_display_image_url }}" alt="{{ m.name }}" class="me-3" style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;">
+                                    {% else %}
+                                        <div class="me-3" style="width: 60px; height: 60px; background-color: #f0f2f5; display: flex; align-items: center; justify-content: center; border-radius: 8px;">
+                                            <i class="fas fa-tractor text-secondary"></i>
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <h6 class="mb-0">{{ m.name }}</h6>
+                                        <span class="badge {% if m.status == 'available' %}bg-success{% elif m.status == 'maintenance' %}bg-warning{% else %}bg-danger{% endif %}">{{ m.get_status_display }}</span>
+                                        <small class="d-block text-muted">{{ m.get_rate_display }}</small>
+                                    </div>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Image Zoom Modal -->
+<div class="img-zoom-container" id="imageZoom">
+    <span class="zoom-close">&times;</span>
+    <img id="zoomedImage" src="" alt="Zoomed image">
+</div>
+
+<!-- Hidden data element for calendar events -->
+<div id="calendar-data" data-events="{{ calendar_events_json }}" style="display: none;"></div>
+
+<!-- Verification Required Modal -->
+<div class="modal fade verification-required-modal" id="verificationModal" tabindex="-1" aria-labelledby="verificationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title" id="verificationModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Verification Required
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                {% if user.membership_form_submitted %}
+                    <p class="mb-3">Your membership form is already submitted.</p>
+                    <p class="mb-0">Please wait for the admin to verify your account before renting equipment.</p>
+                {% else %}
+                    <p class="mb-3">Please submit your membership form first.</p>
+                    <p class="mb-0">After submission, wait for the admin to verify your account before renting equipment.</p>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                {% if user.membership_form_submitted %}
+                    <a href="{% url 'profile' %}" class="btn btn-primary">Go to Profile</a>
+                {% else %}
+                    <a href="{% url 'submit_membership_form' %}" class="btn btn-primary">Submit Membership Form</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Debug Information for Staff -->
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/main.min.js"></script>
+{% load static %}
+<script src="{% static 'js/machine-detail.js' %}"></script>
+
+<script>
+    // Enhanced image zoom functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        const zoomContainer = document.getElementById('imageZoom');
+        const zoomedImage = document.getElementById('zoomedImage');
+        const closeBtn = document.querySelector('.zoom-close');
+        const carouselImages = document.querySelectorAll('.carousel-image');
+        
+        // Open zoom view when clicking on carousel image
+        carouselImages.forEach(img => {
+            img.addEventListener('click', function() {
+                const imgSrc = this.getAttribute('data-zoom') || this.src;
+                zoomedImage.src = imgSrc;
+                zoomContainer.style.display = 'flex';
+                setTimeout(() => {
+                    zoomContainer.classList.add('active');
+                }, 10);
+                
+                // Prevent scrolling on body
+                document.body.style.overflow = 'hidden';
+            });
+        });
+        
+        // Close zoom view
+        closeBtn.addEventListener('click', closeZoom);
+        zoomContainer.addEventListener('click', function(e) {
+            if (e.target === zoomContainer) {
+                closeZoom();
+            }
+        });
+        
+        function closeZoom() {
+            zoomContainer.classList.remove('active');
+            setTimeout(() => {
+                zoomContainer.style.display = 'none';
+                document.body.style.overflow = '';
+            }, 300);
+        }
+        
+        // Keyboard support for closing zoom
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && zoomContainer.style.display === 'flex') {
+                closeZoom();
+            }
+        });
+        
+        // Thumbnail gallery interactions
+        const thumbnails = document.querySelectorAll('.thumbnail');
+        thumbnails.forEach(thumb => {
+            thumb.addEventListener('click', function() {
+                thumbnails.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+        
+        // Update active thumbnail when carousel slides
+        const carousel = document.getElementById('machineCarousel');
+        if (carousel) {
+            carousel.addEventListener('slid.bs.carousel', function(e) {
+                const activeIndex = e.to;
+                thumbnails.forEach((thumb, index) => {
+                    if (index === activeIndex) {
+                        thumb.classList.add('active');
+                    } else {
+                        thumb.classList.remove('active');
+                    }
+                });
+            });
+        }
+    });
+</script>
+
+
+<!-- Maintenance Issue Modal -->
+<div class="modal fade maintenance-issue-modal" id="maintenanceIssueModal" tabindex="-1" aria-labelledby="maintenanceIssueLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-warning">
+            <div class="modal-header bg-warning-subtle">
+                <h5 class="modal-title" id="maintenanceIssueLabel">
+                    <i class="fas fa-screwdriver-wrench me-2"></i>Maintenance Issue
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h5 class="mb-2" id="maintenanceIssueMachineName"></h5>
+                <div class="small text-muted mb-3">
+                    <div><strong>Status:</strong> <span id="maintenanceIssueStatus"></span></div>
+                    <div><strong>Type:</strong> <span id="maintenanceIssueType"></span></div>
+                    <div><strong>Started:</strong> <span id="maintenanceIssueStart"></span></div>
+                    <div><strong>Expected completion:</strong> <span id="maintenanceIssueEnd"></span></div>
+                </div>
+                <div class="alert alert-warning mb-0">
+                    <strong>Reported issue</strong>
+                    <p id="maintenanceIssueText" class="mb-0 mt-2" style="white-space: pre-line;"></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="{% url 'machines:machine_list' %}" class="btn btn-primary">
+                    <i class="fas fa-arrow-left me-2"></i>View Other Machines
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function ensureMaintenanceIssueModalInBody() {
+    const modalEl = document.getElementById('maintenanceIssueModal');
+    if (modalEl && modalEl.parentElement !== document.body) {
+        document.body.appendChild(modalEl);
+    }
+    return modalEl;
+}
+
+function showVerificationModal() {
+    const modalEl = document.getElementById('verificationModal');
+    if (!modalEl) {
+        return;
+    }
+    if (modalEl.parentElement !== document.body) {
+        document.body.appendChild(modalEl);
+    }
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
+}
+
+function showMaintenanceIssue(button) {
+    const modalEl = ensureMaintenanceIssueModalInBody();
+    document.getElementById('maintenanceIssueMachineName').textContent = button.dataset.machineName || 'Machine under maintenance';
+    document.getElementById('maintenanceIssueStatus').textContent = button.dataset.maintenanceStatus || 'Under Maintenance';
+    document.getElementById('maintenanceIssueType').textContent = button.dataset.maintenanceType || 'Maintenance';
+    document.getElementById('maintenanceIssueStart').textContent = button.dataset.startDate || 'Not specified';
+    document.getElementById('maintenanceIssueEnd').textContent = button.dataset.endDate || 'To be announced';
+    document.getElementById('maintenanceIssueText').textContent = button.dataset.issue || 'BUFIA has marked this machine as under maintenance. Issue details will be posted soon.';
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl, {
+        backdrop: true,
+        focus: true,
+        keyboard: true
+    });
+    modal.show();
+}
+
+document.addEventListener('DOMContentLoaded', ensureMaintenanceIssueModalInBody);
+</script>
+{% endblock %}

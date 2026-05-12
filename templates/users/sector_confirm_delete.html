@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Delete Sector - BUFIA{% endblock %}
+
+{% block body_class %}print-scope{% endblock %}
+
+{% block extra_css %}
+<style>
+    .sector-delete-page {
+        --walkin-ink: #0f172a;
+        --walkin-muted: #64748b;
+        --walkin-line: #dbe4ee;
+        --walkin-soft: #f8fbff;
+        --walkin-accent: #0f766e;
+        --walkin-accent-soft: rgba(15, 118, 110, 0.08);
+    }
+
+    .sector-delete-panel {
+        border: 1px solid #dbe4ee;
+        border-radius: 22px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+        padding: 1.5rem;
+    }
+
+    .sector-delete-section {
+        border: 1px solid var(--walkin-line);
+        border-radius: 22px;
+        background: #fff;
+        padding: 1.25rem;
+    }
+
+    .sector-delete-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.45rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(220, 38, 38, 0.08);
+        color: #dc2626;
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    .sector-delete-title {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--walkin-ink);
+        margin: 0.75rem 0 0.25rem;
+    }
+
+    .sector-delete-text {
+        color: var(--walkin-muted);
+        margin: 0 0 1rem;
+    }
+
+    .sector-delete-note {
+        display: flex;
+        gap: 0.75rem;
+        padding: 1rem;
+        border-radius: 18px;
+        border: 1px solid #fde68a;
+        background: #fffbeb;
+        color: #92400e;
+        margin-bottom: 1rem;
+    }
+
+    .sector-delete-note.danger {
+        border-color: #fecaca;
+        background: #fef2f2;
+        color: #991b1b;
+    }
+
+    .sector-delete-note i {
+        margin-top: 0.15rem;
+    }
+
+    .sector-detail-grid {
+        display: grid;
+        gap: 1rem;
+        margin: 1rem 0;
+    }
+
+    .sector-detail-item {
+        padding: 0.9rem 1rem;
+        border-radius: 16px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    .sector-detail-label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #64748b;
+        margin-bottom: 0.35rem;
+    }
+
+    .sector-detail-value {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #0f172a;
+        word-break: break-word;
+    }
+
+    .sector-delete-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--walkin-line);
+    }
+
+    .sector-delete-actions .btn {
+        min-width: 140px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system sector-delete-page">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas fa-layer-group"></i> Sector Management</span>
+            <h1 class="app-page__title">Delete Sector</h1>
+            <p class="app-page__subtitle">Confirm deletion of sector record from the system.</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'sector_list' %}" class="btn btn-outline-secondary app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>Back to Sectors
+            </a>
+        </div>
+    </section>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="sector-delete-panel">
+                <div class="sector-delete-section">
+                    <span class="sector-delete-eyebrow">
+                        <i class="fas fa-exclamation-triangle"></i> Confirm Action
+                    </span>
+                    <h2 class="sector-delete-title">Delete Sector Confirmation</h2>
+                    <p class="sector-delete-text">Review the sector details before proceeding with deletion.</p>
+
+                    {% if member_count > 0 %}
+                        <div class="sector-delete-note danger">
+                            <i class="fas fa-ban"></i>
+                            <div>
+                                <strong>Cannot Delete:</strong> This sector has {{ member_count }} assigned member{{ member_count|pluralize }}.
+                                Please reassign members to another sector before deleting.
+                            </div>
+                        </div>
+                        
+                        <div class="sector-detail-grid">
+                            <div class="sector-detail-item">
+                                <span class="sector-detail-label">Sector Name</span>
+                                <span class="sector-detail-value">{{ sector.name }}</span>
+                            </div>
+                            <div class="sector-detail-item">
+                                <span class="sector-detail-label">Sector Number</span>
+                                <span class="sector-detail-value">Sector {{ sector.sector_number }}</span>
+                            </div>
+                            <div class="sector-detail-item">
+                                <span class="sector-detail-label">Assigned Members</span>
+                                <span class="sector-detail-value">{{ member_count }} member{{ member_count|pluralize }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="sector-delete-actions">
+                            <a href="{% url 'sector_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Back
+                            </a>
+                            <a href="{% url 'members_masterlist' %}?sector={{ sector.id }}" class="btn btn-primary">
+                                <i class="fas fa-users me-2"></i>View Members
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="sector-delete-note">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <div>
+                                Are you sure you want to delete this sector? This action cannot be undone.
+                            </div>
+                        </div>
+                        
+                        <div class="sector-detail-grid">
+                            <div class="sector-detail-item">
+                                <span class="sector-detail-label">Sector Number</span>
+                                <span class="sector-detail-value">Sector {{ sector.sector_number }}</span>
+                            </div>
+                            <div class="sector-detail-item">
+                                <span class="sector-detail-label">Sector Name</span>
+                                <span class="sector-detail-value">{{ sector.name }}</span>
+                            </div>
+                            {% if sector.description %}
+                            <div class="sector-detail-item">
+                                <span class="sector-detail-label">Description</span>
+                                <span class="sector-detail-value">{{ sector.description }}</span>
+                            </div>
+                            {% endif %}
+                            <div class="sector-detail-item">
+                                <span class="sector-detail-label">Status</span>
+                                <span class="sector-detail-value">{% if sector.is_active %}Active{% else %}Inactive{% endif %}</span>
+                            </div>
+                        </div>
+                        
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="sector-delete-actions">
+                                <button
+                                    type="button"
+                                    class="btn btn-danger btn-delete"
+                                    data-target="{{ request.get_full_path }}"
+                                    data-delete-title="Delete Sector"
+                                    data-delete-name="{{ sector.name }}"
+                                    data-delete-confirm="Delete Sector"
+                                    data-delete-cancel="Keep Sector"
+                                    data-delete-requires-text-confirmation="true"
+                                    data-delete-confirmation-word="CONFIRM"
+                                    data-delete-note="Deleting a sector permanently removes the sector record. Reassign any linked members or water tenders first."
+                                    data-delete-details="<strong>Sector:</strong> {{ sector.name }}<br><strong>Sector Number:</strong> {{ sector.sector_number }}<br><strong>Status:</strong> {% if sector.is_active %}Active{% else %}Inactive{% endif %}"
+                                >
+                                    <i class="fas fa-trash me-2"></i>Yes, Delete Sector
+                                </button>
+                                <a href="{% url 'sector_list' %}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-2"></i>Cancel
+                                </a>
+                            </div>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1405 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Equipment Rentals - BUFIA{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/admin-layout-fixes.css' %}" rel="stylesheet">
+<link href="{% static 'css/pages/admin-rental-dashboard.css' %}" rel="stylesheet">
+<style>
+    .dashboard-action-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 1080;
+        display: none;
+        place-items: center;
+        padding: 1rem;
+    }
+
+    .dashboard-action-modal.is-open {
+        display: grid;
+    }
+
+    .dashboard-action-modal__backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.18);
+    }
+
+    .dashboard-action-modal__dialog {
+        position: relative;
+        z-index: 1;
+        width: min(100%, 460px);
+    }
+
+    .dashboard-action-modal__content {
+        background: #fff;
+        border: 1px solid #dbe4f0;
+        border-radius: 18px;
+        box-shadow: 0 18px 36px rgba(15, 23, 42, 0.16);
+        overflow: hidden;
+    }
+
+    .dashboard-action-modal__header,
+    .dashboard-action-modal__body,
+    .dashboard-action-modal__footer {
+        padding-left: 1.15rem;
+        padding-right: 1.15rem;
+    }
+
+    .dashboard-action-modal__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding-top: 1rem;
+        padding-bottom: 0.85rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .dashboard-action-modal__title {
+        margin: 0;
+        color: #0f172a;
+        font-size: 1.05rem;
+        font-weight: 800;
+    }
+
+    .dashboard-action-modal__body {
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+        color: #475569;
+        line-height: 1.65;
+    }
+
+    .dashboard-action-modal__body p {
+        margin: 0;
+    }
+
+    .dashboard-action-modal__field {
+        margin-top: 1rem;
+    }
+
+    .dashboard-action-modal__field[hidden] {
+        display: none !important;
+    }
+
+    .dashboard-action-modal__footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.65rem;
+        padding-top: 0.9rem;
+        padding-bottom: 1rem;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .admin-rental-dashboard-page.equipment-rental-tables-page .dashboard-settlement-scroll {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 0.35rem;
+    }
+
+    .admin-rental-dashboard-page.equipment-rental-tables-page .dashboard-settlement-scroll > .dashboard-settlement-scroll__table {
+        width: max-content !important;
+        min-width: 960px !important;
+        table-layout: auto !important;
+    }
+
+    .admin-rental-dashboard-page.equipment-rental-tables-page .dashboard-settlement-scroll > .dashboard-settlement-scroll__table thead th,
+    .admin-rental-dashboard-page.equipment-rental-tables-page .dashboard-settlement-scroll > .dashboard-settlement-scroll__table tbody td {
+        white-space: nowrap !important;
+        word-break: normal !important;
+        overflow-wrap: normal !important;
+        min-width: fit-content;
+    }
+
+    .admin-rental-dashboard-page.equipment-rental-tables-page .dashboard-settlement-scroll > .dashboard-settlement-scroll__table tbody td:last-child .d-flex {
+        flex-wrap: nowrap !important;
+    }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system admin-rental-dashboard-page equipment-rental-tables-page">
+    <section class="page-header app-page__header dashboard-page-header">
+        <div class="dashboard-page-header__copy">
+            <span class="dashboard-page-header__eyebrow">Rental Operations</span>
+            <h1 class="app-page__title mb-0">Admin Equipment Rentals</h1>
+            <p class="app-page__subtitle mb-0">Review requests, payments, conflicts, and active equipment work from one queue.</p>
+        </div>
+        <div class="app-page__actions">
+            <span class="position-relative d-inline-flex">
+                <a href="{% url 'machines:rental_package_list' %}" class="btn btn-outline-success">
+                    <i class="fas fa-layer-group me-1"></i>Package Request
+                </a>
+                {% if package_notification_count > 0 %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ package_notification_count }}</span>
+                {% endif %}
+            </span>
+            <a href="{% url 'machines:admin_overdue_rentals_report' %}" class="btn btn-outline-danger">
+                <i class="fas fa-exclamation-triangle me-1"></i>Conflict Review
+                {% if overdue_rentals_count > 0 or conflict_alert_count > 0 %}
+                <span class="badge bg-danger ms-1">{{ overdue_rentals_count|add:conflict_alert_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{% url 'machines:admin_refund_queue' %}" class="btn btn-primary">
+                <i class="fas fa-rotate-left me-1"></i>Refunds
+                {% if refund_queue_count > 0 %}
+                <span class="badge bg-light text-danger ms-1">{{ refund_queue_count }}</span>
+                {% endif %}
+            </a>
+        </div>
+    </section>
+
+<div id="adminRentalDashboardContent">
+    <section class="dashboard-summary-grid" aria-label="Rental workflow summary">
+        <article class="dashboard-summary-item">
+            <span class="dashboard-summary-item__label">Pending</span>
+            <strong class="dashboard-summary-item__value">{{ tab_counts.pending }}</strong>
+        </article>
+        <article class="dashboard-summary-item">
+            <span class="dashboard-summary-item__label">Approved</span>
+            <strong class="dashboard-summary-item__value">{{ tab_counts.approved }}</strong>
+        </article>
+        <article class="dashboard-summary-item">
+            <span class="dashboard-summary-item__label">In Progress</span>
+            <strong class="dashboard-summary-item__value">{{ tab_counts.in_progress }}</strong>
+        </article>
+        <article class="dashboard-summary-item">
+            <span class="dashboard-summary-item__label">History</span>
+            <strong class="dashboard-summary-item__value">{{ tab_counts.completed }}</strong>
+        </article>
+        <article class="dashboard-summary-item">
+            <span class="dashboard-summary-item__label">Non-cash Queue</span>
+            <strong class="dashboard-summary-item__value">{{ in_kind_verification_count }}</strong>
+        </article>
+    </section>
+
+    <section class="dashboard-workspace-grid">
+        <section class="page-filter-card page-filter-bar dashboard-filter-card p-3">
+            <div class="page-filter-card__header mb-2 pb-0 pt-0 border-0">
+                <h2 class="page-filter-card__title fs-6 mb-0">Filters</h2>
+            </div>
+            <form method="get" class="row g-2 align-items-end" id="adminRentalDashboardFilterForm" action="{% url 'machines:admin_rental_dashboard' %}">
+                <input type="hidden" name="tab" value="{{ active_tab }}">
+                <div class="col-lg-auto col-md-4">
+                    <label class="form-label form-label-sm">Status</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Status</option>
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+                        <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+                        <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+                        <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-lg-auto col-md-4">
+                    <label class="form-label form-label-sm">Payment</label>
+                    <select name="payment" class="form-select form-select-sm">
+                        <option value="all" {% if payment_filter == 'all' %}selected{% endif %}>All</option>
+                        <option value="online" {% if payment_filter == 'online' %}selected{% endif %}>Gcash</option>
+                        <option value="face_to_face" {% if payment_filter == 'face_to_face' %}selected{% endif %}>OTC</option>
+                        <option value="in_kind" {% if payment_filter == 'in_kind' %}selected{% endif %}>Non-cash</option>
+                        <option value="verified" {% if payment_filter == 'verified' %}selected{% endif %}>Verified</option>
+                        <option value="unverified" {% if payment_filter == 'unverified' %}selected{% endif %}>Unverified</option>
+                    </select>
+                </div>
+                <div class="col-lg-auto col-md-4">
+                    <label class="form-label form-label-sm">Date</label>
+                    <select name="date" class="form-select form-select-sm">
+                        <option value="all" {% if date_filter == 'all' %}selected{% endif %}>All Dates</option>
+                        <option value="today" {% if date_filter == 'today' %}selected{% endif %}>Today</option>
+                        <option value="tomorrow" {% if date_filter == 'tomorrow' %}selected{% endif %}>Tomorrow</option>
+                        <option value="this_week" {% if date_filter == 'this_week' %}selected{% endif %}>This Week</option>
+                        <option value="this_month" {% if date_filter == 'this_month' %}selected{% endif %}>This Month</option>
+                    </select>
+                </div>
+                <div class="col-lg-auto col-md-4">
+                    <label class="form-label form-label-sm">Renter Type</label>
+                    <select name="renter_type" class="form-select form-select-sm">
+                        <option value="all" {% if renter_type_filter == 'all' %}selected{% endif %}>All Renters</option>
+                        <option value="member" {% if renter_type_filter == 'member' %}selected{% endif %}>Members</option>
+                        <option value="non_member" {% if renter_type_filter == 'non_member' %}selected{% endif %}>Non-members</option>
+                    </select>
+                </div>
+                <div class="col-lg col-md-4">
+                    <label class="form-label form-label-sm">Search</label>
+                    <input type="text" name="search" class="form-control form-control-sm" placeholder="Renter, transaction, machine..." value="{{ search_query }}">
+                </div>
+                <div class="col-12 col-lg-auto">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply</button>
+                        <a href="{% url 'machines:admin_rental_dashboard' %}" class="btn btn-outline-secondary btn-sm" data-dashboard-link="reset">Reset</a>
+                    </div>
+                </div>
+            </form>
+
+        </section>
+
+        <section class="page-table-card dashboard-settlement-card">
+            <div class="page-table-card__header p-3 pb-2 border-0">
+                <div class="d-flex align-items-center gap-2">
+                    <h2 class="page-table-card__title fs-6 mb-0">Non-cash Settlement Queue</h2>
+                    <span class="badge bg-warning text-dark rounded-pill">{{ in_kind_verification_count }}</span>
+                </div>
+            </div>
+            {% if in_kind_verification_queue %}
+            <div class="table-responsive dashboard-settlement-scroll">
+                <table class="table table-sm align-middle mb-0 dashboard-settlement-scroll__table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Machine</th>
+                            <th>Renter</th>
+                            <th>Harvest</th>
+                            <th>BUFIA Share</th>
+                            <th>Delivered</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rental in in_kind_verification_queue %}
+                        <tr>
+                            <td><strong>#{{ rental.id }}</strong></td>
+                            <td>{{ rental.machine.name }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ rental.customer_display_name }}</div>
+                                <small class="text-muted">{{ rental.customer_source_label }}</small>
+                            </td>
+                            <td>{{ rental.harvest_total|default:"-" }}</td>
+                            <td>{{ rental.required_bufia_share|default:"-" }}</td>
+                            <td>{{ rental.rice_delivered|default:"-" }}</td>
+                            <td>
+                                <span class="badge {% if rental.settlement_status == 'paid' %}bg-success{% elif rental.required_bufia_share %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                    {{ rental.get_settlement_status_display }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-flex gap-2 justify-content-end flex-wrap">
+                                    {% if rental.settlement_status == 'waiting_for_delivery' or rental.settlement_status == 'partially_settled' %}
+                                    <form method="post" action="{% url 'machines:confirm_rice_received' rental.id %}" class="m-0">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="organization_share_received" value="{{ rental.required_bufia_share|default_if_none:0 }}">
+                                        <button type="submit"
+                                                class="btn btn-success btn-sm js-dashboard-confirm"
+                                                data-confirm-title="Confirm rice delivery?"
+                                                data-confirm-message="This will confirm the rice delivery and complete this rental request."
+                                                data-confirm-submit-label="Confirm Delivery">
+                                            Confirm Delivery
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    <a href="{% url 'machines:admin_approve_rental' rental.id %}" class="btn btn-outline-success btn-sm">Review</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="dashboard-empty-panel">
+                <p>No pending non-cash payment settlements right now.</p>
+            </div>
+            {% endif %}
+        </section>
+
+    </section>
+
+    <!-- Bulk Action Forms -->
+    <form method="post" id="bulk-approve-form" action="{% url 'machines:bulk_approve_rentals' %}" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="rental_ids_input" id="approve-rental-ids">
+    </form>
+    
+    <form method="post" id="bulk-delete-form" action="{% url 'machines:bulk_delete_rentals' %}" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="rental_ids_input" id="delete-rental-ids">
+    </form>
+
+    <form method="post" id="quick-action-form" action="" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="status" id="quick-action-status">
+        <input type="hidden" name="admin_notes" id="quick-action-notes">
+        <input type="hidden" name="source" value="admin_dashboard">
+        <input type="hidden" name="return_url" id="quick-action-return-url">
+    </form>
+    
+    <section class="page-content-card rental-workflow-card">
+        <div class="page-content-card__header mb-0 pb-3 border-0 px-4 pt-4">
+            <h2 class="page-content-card__title fs-5 mb-0">Rental Workflow Queue</h2>
+        </div>
+
+        <div class="tabs-nav">
+            <button type="button" class="tab-button {% if active_tab == 'pending' %}active{% endif %}" data-tab="pending" data-dashboard-tab="pending">
+                <span>Pending</span>
+                <span class="tab-badge">{{ tab_counts.pending }}</span>
+            </button>
+            <button type="button" class="tab-button {% if active_tab == 'approved' %}active{% endif %}" data-tab="approved" data-dashboard-tab="approved">
+                <span>Approved</span>
+                <span class="tab-badge">{{ tab_counts.approved }}</span>
+            </button>
+            <button type="button" class="tab-button {% if active_tab == 'in_progress' %}active{% endif %}" data-tab="in_progress" data-dashboard-tab="in_progress">
+                <span>In Progress</span>
+                <span class="tab-badge">{{ tab_counts.in_progress }}</span>
+            </button>
+            <button type="button" class="tab-button {% if active_tab == 'completed' %}active{% endif %}" data-tab="completed" data-dashboard-tab="completed">
+                <span>History</span>
+                <span class="tab-badge">{{ tab_counts.completed }}</span>
+            </button>
+        </div>
+
+        <div class="toolbar-panel">
+            <div>
+                <h4 id="section-title" class="section-title toolbar-panel__title">
+                    {% if active_tab == 'pending' %}
+                        Pending Rental Requests
+                    {% elif active_tab == 'approved' %}
+                        Approved Rentals
+                    {% elif active_tab == 'in_progress' %}
+                        Rentals In Progress
+                    {% else %}
+                        Completed Rental History
+                    {% endif %}
+                </h4>
+            </div>
+            <div class="toolbar-panel__actions">
+                {% if active_tab == 'pending' %}
+                <button type="button" id="bulk-approve-button" class="btn btn-success" onclick="bulkApprove()">
+                    Approve Selected
+                </button>
+                {% endif %}
+                <button type="button" id="bulk-delete-button" class="btn btn-outline-danger" onclick="bulkDelete()">
+                    Delete Selected
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- PENDING APPROVAL TAB -->
+    <div class="tab-content {% if active_tab == 'pending' %}active{% endif %}" id="pending-tab">
+        {% if page_obj %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" class="form-check-input" id="select-all-pending">
+                        </th>
+                        <th>Machine</th>
+                        <th>Renter</th>
+                        <th>Dates</th>
+                        <th>Cost</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rental in page_obj %}
+                    {% if rental.status == 'pending' %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" name="rental_ids" value="{{ rental.id }}" class="form-check-input rental-checkbox"
+                                   data-status="{{ rental.status }}"
+                                   data-verified="{{ rental.payment_verified|yesno:'true,false' }}"
+                                   data-payment-type="{{ rental.payment_type }}">
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ rental.machine.name }}</div>
+                            {% if rental.get_transaction_id %}
+                            <small class="text-muted">{{ rental.get_transaction_id }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ rental.customer_display_name }}</div>
+                            <small class="text-muted">{{ rental.customer_source_label }}</small>
+                        </td>
+                        <td>
+                            <div>{{ rental.start_date|date:"M d, Y" }}</div>
+                            <small class="text-muted">{{ rental.end_date|date:"M d, Y" }}</small>
+                            <div><span class="badge bg-info">{{ rental.get_duration_days }} DAYS</span></div>
+                        </td>
+                        <td>
+                            {% if rental.workflow_payment_type == 'in_kind' %}
+                            <span class="badge bg-info text-dark">NON-CASH PAYMENT</span>
+                            {% else %}
+                            <strong>PHP {{ rental.payment_amount|floatformat:2 }}</strong>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if rental.workflow_payment_type == 'in_kind' %}
+                                {% if rental.settlement_status == 'paid' %}
+                                <span class="badge bg-success">PAID NON-CASH PAYMENT</span>
+                                {% elif rental.organization_share_required %}
+                                <span class="badge bg-warning text-dark">WAITING DELIVERY</span>
+                                {% else %}
+                                <span class="badge bg-secondary">AWAITING HARVEST</span>
+                                {% endif %}
+                            {% elif rental.payment_verified %}
+                            <span class="badge bg-success">VERIFIED</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">UNVERIFIED</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if rental.dashboard_has_conflicts %}
+                            <span class="badge bg-danger">CONFLICT</span>
+                            {% else %}
+                            <span class="badge bg-secondary">PENDING</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="dashboard-action-group">
+                                <a href="{% url 'machines:admin_approve_rental' rental.id %}" class="btn btn-outline-secondary btn-sm dashboard-action-button">
+                                    Review
+                                </a>
+                                {% if rental.dashboard_has_conflicts %}
+                                <button type="button"
+                                        class="btn btn-warning btn-sm dashboard-action-button js-reschedule-rental"
+                                        data-rental-id="{{ rental.id }}"
+                                        data-machine-name="{{ rental.machine.name }}"
+                                        data-machine-id="{{ rental.machine.id }}"
+                                        data-start-date="{{ rental.start_date|date:'Y-m-d' }}"
+                                        data-end-date="{{ rental.end_date|date:'Y-m-d' }}">
+                                    Reschedule
+                                </button>
+                                {% else %}
+                                <button type="button" class="btn btn-success btn-sm dashboard-action-button" onclick="quickApprove({{ rental.id }})">
+                                    Approve
+                                </button>
+                                {% endif %}
+                                <button type="button" class="btn btn-outline-danger btn-sm dashboard-action-button" onclick="quickReject({{ rental.id }})">
+                                    Reject
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center py-4 mb-0">
+            No pending rental requests found.
+        </div>
+        {% endif %}
+    </div>
+
+    
+    <!-- APPROVED RENTALS TAB -->
+    <div class="tab-content {% if active_tab == 'approved' %}active{% endif %}" id="approved-tab">
+        {% if page_obj %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" class="form-check-input" id="select-all-approved">
+                        </th>
+                        <th>Machine</th>
+                        <th>Renter</th>
+                        <th>Dates</th>
+                        <th>Cost</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rental in page_obj %}
+                    {% if rental.status == 'approved' and rental.workflow_state == 'approved' and rental.payment_type != 'in_kind' %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" name="rental_ids" value="{{ rental.id }}" class="form-check-input rental-checkbox"
+                                   data-status="{{ rental.status }}"
+                                   data-verified="{{ rental.payment_verified|yesno:'true,false' }}"
+                                   data-payment-type="{{ rental.payment_type }}">
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ rental.machine.name }}</div>
+                            {% if rental.get_transaction_id %}
+                            <small class="text-muted">{{ rental.get_transaction_id }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ rental.customer_display_name }}</div>
+                            <small class="text-muted">{{ rental.customer_source_label }}</small>
+                        </td>
+                        <td>
+                            <div>{{ rental.start_date|date:"M d, Y" }}</div>
+                            <small class="text-muted">{{ rental.end_date|date:"M d, Y" }}</small>
+                            <div><span class="badge bg-info">{{ rental.get_duration_days }} days</span></div>
+                        </td>
+                        <td>
+                            {% if rental.workflow_payment_type == 'in_kind' %}
+                            <span class="badge bg-info text-dark">NON-CASH PAYMENT</span>
+                            {% else %}
+                            <strong>PHP {{ rental.payment_amount|floatformat:2 }}</strong>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if rental.workflow_payment_type == 'in_kind' %}
+                                {% if rental.settlement_status == 'paid' %}
+                                <span class="badge bg-success">PAID NON-CASH PAYMENT</span>
+                                {% elif rental.organization_share_required %}
+                                <span class="badge bg-warning text-dark">WAITING DELIVERY</span>
+                                {% else %}
+                                <span class="badge bg-secondary">AWAITING HARVEST</span>
+                                {% endif %}
+                            {% elif rental.payment_verified %}
+                            <span class="badge bg-success">VERIFIED</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">UNVERIFIED</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-primary">APPROVED</span>
+                            {% if rental.dashboard_has_conflicts %}
+                            <span class="badge bg-danger">CONFLICT</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="dashboard-action-group">
+                                <a href="{% url 'machines:admin_approve_rental' rental.id %}" class="btn btn-outline-secondary btn-sm dashboard-action-button">
+                                    View
+                                </a>
+                                {% if rental.dashboard_has_conflicts %}
+                                <button type="button"
+                                        class="btn btn-warning btn-sm dashboard-action-button js-reschedule-rental"
+                                        data-rental-id="{{ rental.id }}"
+                                        data-machine-name="{{ rental.machine.name }}"
+                                        data-machine-id="{{ rental.machine.id }}"
+                                        data-start-date="{{ rental.start_date|date:'Y-m-d' }}"
+                                        data-end-date="{{ rental.end_date|date:'Y-m-d' }}">
+                                    Reschedule
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center py-4 mb-0">
+            No approved rentals found.
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- RENTALS IN PROGRESS TAB -->
+    <div class="tab-content {% if active_tab == 'in_progress' %}active{% endif %}" id="in-progress-tab">
+        {% if page_obj %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" class="form-check-input" id="select-all-progress">
+                        </th>
+                        <th>Machine</th>
+                        <th>Renter</th>
+                        <th>Dates</th>
+                        <th>Cost</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rental in page_obj %}
+                    {% if rental.workflow_state == 'in_progress' or rental.workflow_state == 'overdue' or rental.workflow_state == 'conflict_review' or rental.workflow_state == 'harvest_report_submitted' or rental.payment_type == 'in_kind' and rental.status == 'approved' and rental.workflow_state == 'approved' and rental.settlement_status != 'paid' and rental.workflow_state != 'completed' %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" name="rental_ids" value="{{ rental.id }}" class="form-check-input rental-checkbox"
+                                   data-status="{{ rental.status }}"
+                                   data-verified="{{ rental.payment_verified|yesno:'true,false' }}"
+                                   data-payment-type="{{ rental.payment_type }}">
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ rental.machine.name }}</div>
+                            {% if rental.get_transaction_id %}
+                            <small class="text-muted">{{ rental.get_transaction_id }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ rental.customer_display_name }}</div>
+                            <small class="text-muted">{{ rental.customer_source_label }}</small>
+                        </td>
+                        <td>
+                            <div>{{ rental.start_date|date:"M d, Y" }}</div>
+                            <small class="text-muted">{{ rental.end_date|date:"M d, Y" }}</small>
+                            <div><span class="badge bg-info">{{ rental.get_duration_days }} days</span></div>
+                        </td>
+                        <td>
+                            {% if rental.workflow_payment_type == 'in_kind' %}
+                            <span class="badge bg-info text-dark">NON-CASH PAYMENT</span>
+                            {% else %}
+                            <strong>PHP {{ rental.payment_amount|floatformat:2 }}</strong>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if rental.workflow_payment_type == 'in_kind' %}
+                                {% if rental.settlement_status == 'paid' %}
+                                <span class="badge bg-success">PAID NON-CASH PAYMENT</span>
+                                {% elif rental.organization_share_required %}
+                                <span class="badge bg-warning text-dark">WAITING DELIVERY</span>
+                                {% else %}
+                                <span class="badge bg-secondary">AWAITING HARVEST</span>
+                                {% endif %}
+                            {% elif rental.payment_verified %}
+                            <span class="badge bg-success">VERIFIED</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">UNVERIFIED</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if rental.workflow_state == 'overdue' %}
+                            <span class="badge bg-danger">OVERDUE</span>
+                            {% elif rental.workflow_state == 'conflict_review' %}
+                            <span class="badge bg-warning text-dark">OVERDUE MACHINE</span>
+                            {% else %}
+                            <span class="badge bg-success">IN PROGRESS</span>
+                            {% endif %}
+                            {% if rental.dashboard_has_conflicts %}
+                            <span class="badge bg-danger">CONFLICT</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="dashboard-action-group">
+                                <a href="{% url 'machines:admin_approve_rental' rental.id %}" class="btn btn-outline-secondary btn-sm dashboard-action-button">
+                                    View
+                                </a>
+                                {% if rental.workflow_state == 'conflict_review' %}
+                                <button type="button"
+                                        class="btn btn-warning btn-sm dashboard-action-button js-reschedule-rental"
+                                        data-rental-id="{{ rental.id }}"
+                                        data-machine-name="{{ rental.machine.name }}"
+                                        data-machine-id="{{ rental.machine.id }}"
+                                        data-start-date="{{ rental.start_date|date:'Y-m-d' }}"
+                                        data-end-date="{{ rental.end_date|date:'Y-m-d' }}">
+                                    Reschedule
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center py-4 mb-0">
+            No rentals in progress found.
+        </div>
+        {% endif %}
+    </div>
+
+    
+    <!-- COMPLETED RENTALS TAB -->
+    <div class="tab-content {% if active_tab == 'completed' %}active{% endif %}" id="completed-tab">
+        {% if page_obj %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" class="form-check-input" id="select-all-completed">
+                        </th>
+                        <th>Machine</th>
+                        <th>Renter</th>
+                        <th>Dates</th>
+                        <th>Cost</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rental in page_obj %}
+                    {% if rental.status == 'completed' or rental.workflow_state == 'completed' or rental.settlement_status == 'paid' or rental.status == 'rejected' or rental.status == 'cancelled' or rental.status == 'approved' and rental.payment_type != 'in_kind' and rental.end_date < today %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" name="rental_ids" value="{{ rental.id }}" class="form-check-input rental-checkbox"
+                                   data-status="{{ rental.status }}"
+                                   data-verified="{{ rental.payment_verified|yesno:'true,false' }}"
+                                   data-payment-type="{{ rental.payment_type }}">
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ rental.machine.name }}</div>
+                            {% if rental.get_transaction_id %}
+                            <small class="text-muted">{{ rental.get_transaction_id }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ rental.customer_display_name }}</div>
+                            <small class="text-muted">{{ rental.customer_source_label }}</small>
+                        </td>
+                        <td>
+                            <div>{{ rental.start_date|date:"M d, Y" }}</div>
+                            <small class="text-muted">{{ rental.end_date|date:"M d, Y" }}</small>
+                            <div><span class="badge bg-secondary">{{ rental.get_duration_days }} days</span></div>
+                        </td>
+                        <td>
+                            {% if rental.workflow_payment_type == 'in_kind' %}
+                            <span class="badge bg-info text-dark">NON-CASH PAYMENT</span>
+                            {% else %}
+                            <strong>PHP {{ rental.payment_amount|floatformat:2 }}</strong>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if rental.workflow_payment_type == 'in_kind' %}
+                                {% if rental.settlement_status == 'paid' %}
+                                <span class="badge bg-success">PAID NON-CASH PAYMENT</span>
+                                {% elif rental.organization_share_required %}
+                                <span class="badge bg-warning text-dark">WAITING DELIVERY</span>
+                                {% else %}
+                                <span class="badge bg-secondary">AWAITING HARVEST</span>
+                                {% endif %}
+                            {% elif rental.refund_available %}
+                            <span class="badge bg-danger">Refund Available</span>
+                            {% elif rental.payment_record and rental.payment_record.total_refunded > 0 %}
+                            <span class="badge bg-info text-dark">{{ rental.payment_record.refund_status }}</span>
+                            {% elif rental.payment_verified %}
+                            <span class="badge bg-success">VERIFIED</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">UNVERIFIED</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if rental.status == 'rejected' %}
+                            <span class="badge bg-danger">REJECTED</span>
+                            {% elif rental.status == 'cancelled' %}
+                            <span class="badge bg-secondary">CANCELLED</span>
+                            {% else %}
+                            <span class="badge bg-success">COMPLETED</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if rental.refund_available or rental.payment_record and rental.payment_record.total_refunded > 0 %}
+                            <a href="{% url 'admin_payment_detail' rental.payment_record.id %}" class="btn btn-outline-danger btn-sm dashboard-action-button">
+                                Open Payment / Refund
+                            </a>
+                            {% else %}
+                            <a href="{% url 'machines:admin_approve_rental' rental.id %}" class="btn btn-outline-secondary btn-sm dashboard-action-button">
+                                View
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center py-4 mb-0">
+            No completed rentals found.
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav>
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page=1&tab={{ active_tab }}&status={{ status_filter }}&payment={{ payment_filter }}&date={{ date_filter }}&renter_type={{ renter_type_filter }}&search={{ search_query|urlencode }}">First</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&tab={{ active_tab }}&status={{ status_filter }}&payment={{ payment_filter }}&date={{ date_filter }}&renter_type={{ renter_type_filter }}&search={{ search_query|urlencode }}">Previous</a>
+            </li>
+            {% endif %}
+            
+            <li class="page-item active">
+                <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            </li>
+            
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}&tab={{ active_tab }}&status={{ status_filter }}&payment={{ payment_filter }}&date={{ date_filter }}&renter_type={{ renter_type_filter }}&search={{ search_query|urlencode }}">Next</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}&tab={{ active_tab }}&status={{ status_filter }}&payment={{ payment_filter }}&date={{ date_filter }}&renter_type={{ renter_type_filter }}&search={{ search_query|urlencode }}">Last</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    </div>
+</div>
+
+<!-- Reschedule Modal -->
+<div class="dashboard-action-modal" id="rescheduleModal" aria-hidden="true" hidden>
+    <div class="dashboard-action-modal__backdrop js-close-reschedule-modal"></div>
+    <div class="dashboard-action-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="rescheduleModalTitle">
+        <div class="dashboard-action-modal__content">
+            <div class="dashboard-action-modal__header">
+                <h3 class="dashboard-action-modal__title" id="rescheduleModalTitle">Reschedule Rental</h3>
+                <button type="button" class="btn-close js-close-reschedule-modal" aria-label="Close"></button>
+            </div>
+            <form method="post" id="rescheduleForm" action="">
+                {% csrf_token %}
+                <input type="hidden" name="return_url" value="{{ request.get_full_path }}">
+                <div class="dashboard-action-modal__body">
+                    <p id="rescheduleModalMessage">Reschedule this rental to resolve the conflict with overdue machines.</p>
+                    
+                    <div class="mb-3">
+                        <a href="#" id="rescheduleAvailabilityLink" class="btn btn-outline-primary btn-sm w-100" target="_blank">
+                            <i class="fas fa-calendar-check me-1"></i> Check Machine Availability
+                        </a>
+                    </div>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="rescheduleStartDate">New Start Date</label>
+                            <input type="date" id="rescheduleStartDate" name="new_start_date" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="rescheduleEndDate">New End Date</label>
+                            <input type="date" id="rescheduleEndDate" name="new_end_date" class="form-control" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <label class="form-label" for="rescheduleNotes">Admin Notes (optional)</label>
+                        <textarea id="rescheduleNotes" name="admin_notes" class="form-control" rows="3" placeholder="Reason for rescheduling..."></textarea>
+                    </div>
+                </div>
+                <div class="dashboard-action-modal__footer">
+                    <button type="button" class="btn btn-outline-secondary js-close-reschedule-modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">Reschedule Rental</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-action-modal" id="dashboardActionModal" aria-hidden="true" hidden>
+    <div class="dashboard-action-modal__backdrop js-close-dashboard-action-modal"></div>
+    <div class="dashboard-action-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="dashboardActionModalTitle">
+        <div class="dashboard-action-modal__content">
+            <div class="dashboard-action-modal__header">
+                <h3 class="dashboard-action-modal__title" id="dashboardActionModalTitle">Confirm action</h3>
+                <button type="button" class="btn-close js-close-dashboard-action-modal" aria-label="Close"></button>
+            </div>
+            <div class="dashboard-action-modal__body">
+                <p id="dashboardActionModalMessage">Are you sure you want to continue?</p>
+                <div class="dashboard-action-modal__field" id="dashboardActionModalNotesWrap" hidden>
+                    <label class="form-label" for="dashboardActionModalNotes">Admin Notes</label>
+                    <textarea id="dashboardActionModalNotes" class="form-control" rows="3" placeholder="Add notes"></textarea>
+                </div>
+            </div>
+            <div class="dashboard-action-modal__footer">
+                <button type="button" class="btn btn-outline-secondary js-close-dashboard-action-modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="dashboardActionModalSubmit">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+(function () {
+    const pagePath = "{% url 'machines:admin_rental_dashboard' %}";
+
+    function isAdminRentalDashboardPage() {
+        return !!document.querySelector('.admin-rental-dashboard-page');
+    }
+
+    async function loadDashboardContent(url, pushState = true) {
+        const content = document.getElementById('adminRentalDashboardContent');
+        if (!content) return;
+
+        content.style.opacity = '0.5';
+
+        try {
+            const response = await fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok || response.redirected) {
+                window.location.href = response.url || url;
+                return;
+            }
+
+            const html = await response.text();
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const nextContent = doc.getElementById('adminRentalDashboardContent');
+
+            if (!nextContent) {
+                window.location.href = url;
+                return;
+            }
+
+            content.innerHTML = nextContent.innerHTML;
+            if (pushState) {
+                window.history.pushState({ adminRentalDashboard: true, url: url }, '', url);
+            }
+            initializeAdminRentalDashboard();
+        } catch (error) {
+            console.error('Admin rental dashboard AJAX load failed:', error);
+            window.location.href = url;
+        } finally {
+            content.style.opacity = '1';
+        }
+    }
+
+    function initializeAdminRentalDashboard() {
+        if (!isAdminRentalDashboardPage()) return;
+
+        document.querySelectorAll('.rental-checkbox').forEach((checkbox) => {
+            if (checkbox.dataset.boundBulkChange) return;
+            checkbox.addEventListener('change', updateBulkActionState);
+            checkbox.dataset.boundBulkChange = 'true';
+        });
+
+        updateBulkActionState();
+    }
+
+    if (!window.__bufiaAdminRentalDashboardAjaxBound) {
+        document.addEventListener('click', function (event) {
+            if (!isAdminRentalDashboardPage()) return;
+
+            const tabButton = event.target.closest('[data-dashboard-tab]');
+            if (tabButton) {
+                event.preventDefault();
+                const url = new URL(window.location.href);
+                url.searchParams.set('tab', tabButton.dataset.dashboardTab);
+                url.searchParams.delete('page');
+                loadDashboardContent(url.toString(), true);
+                return;
+            }
+
+            const ajaxLink = event.target.closest('#adminRentalDashboardContent .pagination a, #adminRentalDashboardContent [data-dashboard-link]');
+            if (ajaxLink) {
+                event.preventDefault();
+                loadDashboardContent(ajaxLink.href, true);
+            }
+        });
+
+        document.addEventListener('submit', function (event) {
+            const form = event.target.closest('#adminRentalDashboardFilterForm');
+            if (!form || !isAdminRentalDashboardPage()) return;
+
+            event.preventDefault();
+            const url = new URL(form.action || pagePath, window.location.origin);
+            const formData = new FormData(form);
+
+            formData.forEach((value, key) => {
+                if (value !== null && String(value).trim() !== '') {
+                    url.searchParams.set(key, value);
+                } else {
+                    url.searchParams.delete(key);
+                }
+            });
+
+            url.searchParams.delete('page');
+            loadDashboardContent(url.toString(), true);
+        });
+
+        window.addEventListener('popstate', function () {
+            if (window.location.pathname !== pagePath || !isAdminRentalDashboardPage()) return;
+            loadDashboardContent(window.location.href, false);
+        });
+
+        document.addEventListener('DOMContentLoaded', initializeAdminRentalDashboard);
+        document.addEventListener('bufia:page-loaded', initializeAdminRentalDashboard);
+
+        window.__bufiaAdminRentalDashboardAjaxBound = true;
+    }
+
+    initializeAdminRentalDashboard();
+})();
+
+function initializeDashboardActionModal() {
+    const modal = document.getElementById('dashboardActionModal');
+    if (!modal || window.__bufiaAdminRentalDashboardActionModalBound) {
+        return;
+    }
+
+    if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+    }
+
+    const title = document.getElementById('dashboardActionModalTitle');
+    const message = document.getElementById('dashboardActionModalMessage');
+    const submit = document.getElementById('dashboardActionModalSubmit');
+    const notesWrap = document.getElementById('dashboardActionModalNotesWrap');
+    const notesInput = document.getElementById('dashboardActionModalNotes');
+    let pendingAction = null;
+
+    function closeModal() {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        modal.setAttribute('hidden', '');
+        document.body.classList.remove('modal-open');
+        pendingAction = null;
+        if (notesInput) {
+            notesInput.value = '';
+        }
+        if (notesWrap) {
+            notesWrap.hidden = true;
+        }
+    }
+
+    window.closeDashboardActionModal = closeModal;
+
+    window.openDashboardActionModal = function (config) {
+        pendingAction = config || null;
+
+        title.textContent = config.title || 'Confirm action';
+        message.textContent = config.message || 'Are you sure you want to continue?';
+        submit.textContent = config.confirmLabel || 'Confirm';
+        submit.className = `btn ${config.confirmButtonClass || 'btn-success'}`;
+
+        if (notesWrap && notesInput && config.notes) {
+            notesWrap.hidden = false;
+            notesInput.value = config.notes.value || '';
+            notesInput.placeholder = config.notes.placeholder || 'Add notes';
+            const notesLabel = notesWrap.querySelector('label');
+            if (notesLabel) {
+                notesLabel.textContent = config.notes.label || 'Admin Notes';
+            }
+        } else if (notesWrap) {
+            notesWrap.hidden = true;
+        }
+
+        modal.removeAttribute('hidden');
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+        if (notesWrap && !notesWrap.hidden && notesInput) {
+            notesInput.focus();
+        } else {
+            submit.focus();
+        }
+    };
+
+    document.addEventListener('click', function (event) {
+        const closeButton = event.target.closest('.js-close-dashboard-action-modal');
+        if (closeButton) {
+            closeModal();
+            return;
+        }
+
+        const confirmButton = event.target.closest('.js-dashboard-confirm');
+        if (confirmButton) {
+            const form = confirmButton.closest('form');
+            if (!form) {
+                return;
+            }
+
+            event.preventDefault();
+            if (typeof form.reportValidity === 'function' && !form.reportValidity()) {
+                return;
+            }
+
+            window.openDashboardActionModal({
+                title: confirmButton.dataset.confirmTitle || 'Confirm action',
+                message: confirmButton.dataset.confirmMessage || 'Are you sure you want to continue?',
+                confirmLabel: confirmButton.dataset.confirmSubmitLabel || 'Confirm',
+                confirmButtonClass: confirmButton.dataset.confirmButtonClass || 'btn-success',
+                onConfirm: function () {
+                    form.submit();
+                },
+            });
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && modal.classList.contains('is-open')) {
+            closeModal();
+        }
+    });
+
+    submit.addEventListener('click', function () {
+        if (!pendingAction) {
+            return;
+        }
+
+        const action = pendingAction;
+        const noteValue = notesInput ? notesInput.value.trim() : '';
+        closeModal();
+        if (typeof action.onConfirm === 'function') {
+            action.onConfirm(noteValue);
+        }
+    });
+
+    window.__bufiaAdminRentalDashboardActionModalBound = true;
+}
+
+initializeDashboardActionModal();
+
+// Quick Approve Function
+function quickApprove(rentalId) {
+    const form = document.getElementById('quick-action-form');
+    const statusInput = document.getElementById('quick-action-status');
+    const notesInput = document.getElementById('quick-action-notes');
+    const returnUrlInput = document.getElementById('quick-action-return-url');
+
+    if (!form || !statusInput || !notesInput || !returnUrlInput || !window.openDashboardActionModal) {
+        return;
+    }
+
+    window.openDashboardActionModal({
+        title: 'Approve rental request?',
+        message: 'This will approve the rental, notify the renter, and update machine availability.',
+        confirmLabel: 'Approve Rental',
+        confirmButtonClass: 'btn-success',
+        onConfirm: function () {
+            form.action = `/machines/admin/rental/${rentalId}/approve/`;
+            statusInput.value = 'approved';
+            notesInput.value = '';
+            returnUrlInput.value = window.location.pathname + window.location.search;
+            form.submit();
+        },
+    });
+}
+
+// Quick Reject Function
+function quickReject(rentalId) {
+    const form = document.getElementById('quick-action-form');
+    const statusInput = document.getElementById('quick-action-status');
+    const notesInput = document.getElementById('quick-action-notes');
+    const returnUrlInput = document.getElementById('quick-action-return-url');
+
+    if (!form || !statusInput || !notesInput || !returnUrlInput || !window.openDashboardActionModal) {
+        return;
+    }
+
+    window.openDashboardActionModal({
+        title: 'Reject rental request?',
+        message: 'This will reject the rental request and notify the renter. You can add optional admin notes below.',
+        confirmLabel: 'Reject Rental',
+        confirmButtonClass: 'btn-danger',
+        notes: {
+            label: 'Admin Notes (optional)',
+            placeholder: 'Add a reason or internal note for this rejection',
+            value: '',
+        },
+        onConfirm: function (noteValue) {
+            form.action = `/machines/admin/rental/${rentalId}/approve/`;
+            statusInput.value = 'rejected';
+            notesInput.value = noteValue;
+            returnUrlInput.value = window.location.pathname + window.location.search;
+            form.submit();
+        },
+    });
+}
+
+// Get Selected Rentals
+function getSelectedRentals() {
+    const checkboxes = document.querySelectorAll('.rental-checkbox:checked');
+    const rentalIds = [];
+    checkboxes.forEach(cb => {
+        rentalIds.push(cb.value);
+    });
+    return rentalIds;
+}
+
+function updateBulkActionState() {
+    const selectedCount = getSelectedRentals().length;
+    const bulkApproveButton = document.getElementById('bulk-approve-button');
+    const bulkDeleteButton = document.getElementById('bulk-delete-button');
+    const activeTabButton = document.querySelector('.tab-button.active');
+    const activeTab = activeTabButton ? activeTabButton.dataset.tab : '{{ active_tab }}';
+
+    if (bulkDeleteButton) {
+        bulkDeleteButton.disabled = selectedCount === 0;
+    }
+
+    if (bulkApproveButton) {
+        bulkApproveButton.hidden = activeTab !== 'pending';
+        bulkApproveButton.disabled = selectedCount === 0 || activeTab !== 'pending';
+        bulkApproveButton.title = activeTab !== 'pending'
+            ? 'Bulk approve is only available on the Pending Approval tab.'
+            : '';
+    }
+}
+
+// Bulk Approve
+function bulkApprove() {
+    const rentalIds = getSelectedRentals();
+    
+    if (rentalIds.length === 0) {
+        alert('Please select at least one rental to approve.');
+        return;
+    }
+    
+    const checkboxes = document.querySelectorAll('.rental-checkbox:checked');
+    let hasNonPending = false;
+    
+    checkboxes.forEach(cb => {
+        if (cb.dataset.status !== 'pending') {
+            hasNonPending = true;
+        }
+    });
+    
+    if (hasNonPending) {
+        alert('Some selected rentals are not in pending status. Only pending rentals can be approved.');
+        return;
+    }
+    
+    if (!window.openDashboardActionModal) {
+        return;
+    }
+
+    window.openDashboardActionModal({
+        title: 'Approve selected rentals?',
+        message: `This will approve ${rentalIds.length} rental(s), notify the renters, and update machine availability.`,
+        confirmLabel: `Approve ${rentalIds.length} Rental(s)`,
+        confirmButtonClass: 'btn-success',
+        onConfirm: function () {
+            document.getElementById('approve-rental-ids').value = rentalIds.join(',');
+            document.getElementById('bulk-approve-form').submit();
+        },
+    });
+}
+
+// Bulk Delete
+function bulkDelete() {
+    const rentalIds = getSelectedRentals();
+    
+    if (rentalIds.length === 0) {
+        alert('Please select at least one rental to delete.');
+        return;
+    }
+
+    if (!window.showDeleteActionModal) {
+        return;
+    }
+
+    window.showDeleteActionModal({
+        title: 'Delete Selected Rentals',
+        message: `You are about to delete ${rentalIds.length} rental(s). This action cannot be undone.`,
+        note: 'All associated rental data will be permanently removed from the system.',
+        confirmText: `Delete ${rentalIds.length} Rental(s)`,
+        keepLabel: 'Keep Rentals',
+        details: `<strong>Selected rentals:</strong> ${rentalIds.length}`,
+        requiresTextConfirmation: true,
+        confirmationWord: 'DELETE',
+        onConfirm: function () {
+            document.getElementById('delete-rental-ids').value = rentalIds.join(',');
+            document.getElementById('bulk-delete-form').submit();
+        }
+    });
+}
+
+// Reschedule Modal Functions
+function showRescheduleModal(rentalId, machineName, machineId, currentStartDate, currentEndDate) {
+    const modal = document.getElementById('rescheduleModal');
+    const form = document.getElementById('rescheduleForm');
+    const title = document.getElementById('rescheduleModalTitle');
+    const message = document.getElementById('rescheduleModalMessage');
+    const availabilityLink = document.getElementById('rescheduleAvailabilityLink');
+    const startDateInput = document.getElementById('rescheduleStartDate');
+    const endDateInput = document.getElementById('rescheduleEndDate');
+    const notesInput = document.getElementById('rescheduleNotes');
+    
+    if (!modal || !form) return;
+    
+    // Set form action
+    form.action = `/machines/admin/rental/${rentalId}/reschedule/`;
+    
+    // Update modal content
+    title.textContent = `Reschedule Rental - ${machineName}`;
+    message.textContent = `Current dates: ${currentStartDate} to ${currentEndDate}. Choose new dates to resolve the conflict.`;
+    
+    // Set availability link
+    if (availabilityLink && machineId) {
+        availabilityLink.href = `/machines/${machineId}/`;
+    }
+    
+    // Allow same-day one-day rentals, but not past dates
+    const today = new Date();
+    const minDate = today.toISOString().split('T')[0];
+    startDateInput.min = minDate;
+    endDateInput.min = minDate;
+    
+    // Prefill current values so admins can make a small adjustment quickly
+    startDateInput.value = currentStartDate || '';
+    endDateInput.value = currentEndDate || '';
+    notesInput.value = '';
+    
+    // Show modal
+    modal.removeAttribute('hidden');
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+    startDateInput.focus();
+}
+
+function closeRescheduleModal() {
+    const modal = document.getElementById('rescheduleModal');
+    if (!modal) return;
+    
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    modal.setAttribute('hidden', '');
+    document.body.classList.remove('modal-open');
+}
+
+// Auto-update end date when start date changes
+document.addEventListener('DOMContentLoaded', function() {
+    const startDateInput = document.getElementById('rescheduleStartDate');
+    const endDateInput = document.getElementById('rescheduleEndDate');
+    
+    if (startDateInput && endDateInput) {
+        startDateInput.addEventListener('change', function() {
+            if (this.value) {
+                const startDate = new Date(this.value);
+                const minEndDate = startDate.toISOString().split('T')[0];
+                endDateInput.min = minEndDate;
+                
+                // If end date is before new minimum, update it
+                if (endDateInput.value && endDateInput.value < minEndDate) {
+                    endDateInput.value = minEndDate;
+                }
+            }
+        });
+    }
+    
+    // Close modal event listeners
+    document.addEventListener('click', function(event) {
+        if (event.target.closest('.js-close-reschedule-modal')) {
+            closeRescheduleModal();
+        }
+        
+        // Handle reschedule button clicks
+        const rescheduleBtn = event.target.closest('.js-reschedule-rental');
+        if (rescheduleBtn) {
+            const rentalId = rescheduleBtn.dataset.rentalId;
+            const machineName = rescheduleBtn.dataset.machineName;
+            const machineId = rescheduleBtn.dataset.machineId;
+            const startDate = rescheduleBtn.dataset.startDate;
+            const endDate = rescheduleBtn.dataset.endDate;
+            showRescheduleModal(rentalId, machineName, machineId, startDate, endDate);
+        }
+    });
+    
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            const modal = document.getElementById('rescheduleModal');
+            if (modal && modal.classList.contains('is-open')) {
+                closeRescheduleModal();
+            }
+        }
+    });
+});
+
+</script>
+
+{% endblock %}

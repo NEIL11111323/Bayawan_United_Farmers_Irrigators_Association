@@ -1,0 +1,933 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load static %}
+
+{% block title %}{% trans "Sign Up" %} - BUFIA Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+  .signup-page {
+    --auth-primary: #198754;
+    --auth-primary-dark: #0f6b43;
+    --auth-primary-soft: rgba(25, 135, 84, 0.14);
+    --auth-surface: #f3fbf6;
+    --auth-card: #ffffff;
+    --auth-line: #d9eadf;
+    --auth-text: #0f172a;
+    --auth-muted: #64748b;
+    min-height: calc(100vh - 72px);
+    display: flex;
+    align-items: center;
+    background:
+      radial-gradient(circle at top left, rgba(25, 135, 84, 0.1), transparent 30%),
+      radial-gradient(circle at bottom right, rgba(15, 107, 67, 0.08), transparent 24%),
+      linear-gradient(180deg, #f8fcf9 0%, #edf7f0 100%);
+    padding: 1.25rem 0;
+  }
+
+  .brand-text,
+  .navbar-nav.ms-auto,
+  .primary-nav,
+  .navbar-toggler {
+    display: none !important;
+  }
+
+  .navbar-brand {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .signup-page .container {
+    max-width: 1020px;
+  }
+
+  .signup-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 430px);
+    justify-content: center;
+    gap: 1.2rem;
+    align-items: stretch;
+  }
+
+  .signup-panel,
+  .signup-card {
+    border: 1px solid var(--auth-line);
+    border-radius: 22px;
+    background: var(--auth-card);
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+  }
+
+  .signup-panel {
+    padding: 1.35rem;
+    background:
+      linear-gradient(180deg, rgba(25, 135, 84, 0.04), rgba(25, 135, 84, 0.01)),
+      var(--auth-card);
+  }
+
+  .signup-panel__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-radius: 999px;
+    padding: 0.35rem 0.8rem;
+    background: var(--auth-surface);
+    color: var(--auth-primary-dark);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .signup-panel h1 {
+    color: var(--auth-text);
+    font-size: 1.8rem;
+    line-height: 1.08;
+    margin: 0.9rem 0 0.7rem;
+    font-weight: 800;
+  }
+
+  .signup-panel p {
+    color: var(--auth-muted);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin-bottom: 0;
+  }
+
+  .signup-feature-list {
+    list-style: none;
+    padding: 0;
+    margin: 1.1rem 0 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .signup-feature-list li {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+    color: var(--auth-text);
+  }
+
+  .signup-feature-list span {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background: var(--auth-surface);
+    color: var(--auth-primary-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .signup-card {
+    overflow: hidden;
+  }
+
+  .signup-card__body {
+    padding: 1.35rem;
+  }
+
+  .signup-header {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+
+  .signup-logo {
+    max-width: 56px;
+    margin-bottom: 0.7rem;
+  }
+
+  .signup-title {
+    color: var(--auth-primary-dark);
+    font-weight: 800;
+    margin: 0;
+    font-size: 1.4rem;
+  }
+
+  .signup-subtitle {
+    margin-top: 0.45rem;
+    color: var(--auth-muted);
+    font-size: 0.92rem;
+  }
+
+  .signup-page .form-label {
+    font-weight: 700;
+    color: var(--auth-muted);
+    margin-bottom: 0.42rem;
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .signup-page .form-control {
+    border: 1px solid var(--auth-line);
+    border-radius: 12px;
+    padding: 0.78rem 0.95rem;
+    font-size: 0.96rem;
+    background: #fbfefd;
+    color: var(--auth-text);
+  }
+
+  .signup-page .form-control:focus {
+    border-color: var(--auth-primary);
+    box-shadow: 0 0 0 0.25rem var(--auth-primary-soft);
+  }
+
+  .signup-page .form-control.is-invalid {
+    border-color: #dc3545;
+    background-image: none;
+  }
+
+  .signup-page .form-control.is-invalid ~ .field-feedback {
+    display: block;
+  }
+
+  .password-field {
+    position: relative;
+  }
+
+  .password-field .form-control {
+    padding-right: 3rem;
+  }
+
+  .password-toggle {
+    position: absolute;
+    right: 0.7rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2rem;
+    height: 2rem;
+    border: none;
+    background: none;
+    color: #6c757d;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .password-toggle:hover {
+    color: var(--auth-primary);
+    background: rgba(25, 135, 84, 0.08);
+  }
+
+  .field-feedback {
+    display: none;
+    font-size: 0.78rem;
+    margin-top: 0.3rem;
+    color: #dc3545;
+  }
+
+  .password-strength {
+    margin-top: 0.55rem;
+    height: 6px;
+    border-radius: 999px;
+    background: #e9ecef;
+    overflow: hidden;
+  }
+
+  .password-strength-meter {
+    height: 100%;
+    width: 0;
+    transition: width 0.25s ease, background-color 0.25s ease;
+  }
+
+  .strength-weak {
+    width: 33%;
+    background-color: #dc3545;
+  }
+
+  .strength-medium {
+    width: 66%;
+    background-color: #ffc107;
+  }
+
+  .strength-strong {
+    width: 100%;
+    background-color: var(--auth-primary);
+  }
+
+  .password-feedback {
+    display: block;
+    font-size: 0.78rem;
+    margin-top: 0.35rem;
+    color: #6c757d;
+  }
+
+  .password-rules {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem 0.8rem;
+    margin-top: 0.7rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+
+  .password-rule {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8rem;
+    color: #64748b;
+  }
+
+  .password-rule i {
+    width: 1rem;
+    text-align: center;
+    color: #94a3b8;
+  }
+
+  .password-rule.is-valid {
+    color: var(--auth-primary-dark);
+    font-weight: 600;
+  }
+
+  .password-rule.is-valid i {
+    color: var(--auth-primary);
+  }
+
+  .password-field--weak .form-control {
+    border-color: #dc3545;
+    box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.08);
+  }
+
+  .password-field--medium .form-control {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 0.2rem rgba(245, 158, 11, 0.08);
+  }
+
+  .password-field--strong .form-control {
+    border-color: var(--auth-primary);
+    box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.08);
+  }
+
+  .password-match-feedback {
+    display: block;
+    font-size: 0.78rem;
+    margin-top: 0.35rem;
+    color: #6c757d;
+  }
+
+  .password-match-feedback.is-match {
+    color: var(--auth-primary-dark);
+    font-weight: 600;
+  }
+
+  .password-match-feedback.is-mismatch {
+    color: #dc3545;
+    font-weight: 600;
+  }
+
+  .form-check-terms {
+    background: var(--auth-surface);
+    border: 1px solid var(--auth-line);
+    border-radius: 14px;
+    padding: 0.95rem 1rem;
+  }
+
+  .form-check-terms .form-check-input {
+    margin-top: 0.15rem;
+  }
+
+  .form-check-terms .form-check-label {
+    color: var(--auth-text);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .signup-page .btn-primary {
+    background: linear-gradient(135deg, var(--auth-primary) 0%, var(--auth-primary-dark) 100%);
+    border: none;
+    border-radius: 12px;
+    padding: 0.85rem;
+    font-weight: 700;
+    font-size: 0.96rem;
+    box-shadow: 0 14px 24px rgba(25, 135, 84, 0.22);
+  }
+
+  .signup-page .btn-primary:hover,
+  .signup-page .btn-primary:focus {
+    background: linear-gradient(135deg, var(--auth-primary-dark) 0%, #134e4a 100%);
+    box-shadow: 0 18px 28px rgba(25, 135, 84, 0.28);
+  }
+
+  .auth-link {
+    color: var(--auth-primary);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .auth-link:hover {
+    color: var(--auth-primary-dark);
+    text-decoration: underline;
+  }
+
+  .signup-alert {
+    border-radius: 14px;
+    font-size: 0.9rem;
+  }
+
+  .terms-card {
+    background: #ffffff;
+    border: 1px solid var(--auth-line);
+    border-radius: 16px;
+    padding: 1.1rem 1.25rem;
+  }
+
+  .terms-card h3,
+  .terms-card h4 {
+    color: var(--auth-primary-dark);
+  }
+
+  .terms-card p,
+  .terms-card li {
+    color: #495057;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .terms-modal {
+    padding: 0 !important;
+  }
+
+  .terms-modal.show {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .terms-modal .modal-dialog {
+    position: relative;
+    max-width: 500px;
+    width: min(500px, calc(100vw - 2rem));
+    margin: auto !important;
+    top: auto;
+    left: auto;
+    transform: none !important;
+  }
+
+  .terms-modal .modal-content {
+    width: 100%;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--auth-line);
+    border-radius: 18px;
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.14);
+    overflow: hidden;
+  }
+
+  .terms-modal .modal-header,
+  .terms-modal .modal-footer {
+    flex: 0 0 auto;
+    padding: 0.8rem 0.95rem;
+    position: sticky;
+    background: #ffffff;
+    z-index: 2;
+  }
+
+  .terms-modal .modal-header {
+    top: 0;
+    background: #f8fcf9;
+    border-bottom: 1px solid var(--auth-line);
+  }
+
+  .terms-modal .modal-title {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--auth-primary-dark);
+  }
+
+  .terms-modal .modal-body {
+    min-height: 0;
+    padding: 1.25rem 1.1rem;
+    background: #ffffff;
+    overflow-y: auto;
+    flex: 1 1 auto;
+  }
+
+  .terms-modal .btn-secondary {
+    border-radius: 10px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.85rem;
+  }
+
+  .terms-modal .modal-footer {
+    bottom: 0;
+    background: #ffffff;
+    border-top: 1px solid var(--auth-line);
+  }
+
+  .terms-modal .terms-card {
+    border: none;
+    border-radius: 0;
+    padding: 0;
+  }
+
+  .terms-modal .terms-card h4 {
+    font-size: 0.9rem;
+    margin: 0.85rem 0 0.4rem;
+  }
+
+  .terms-modal .terms-card p,
+  .terms-modal .terms-card li {
+    font-size: 0.81rem;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 991px) {
+    .signup-shell {
+      grid-template-columns: 1fr;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .signup-panel {
+      display: none;
+    }
+  }
+
+  @media (max-width: 575px) {
+    .signup-page {
+      padding: 0.85rem 0;
+    }
+
+    .signup-card__body {
+      padding: 1.1rem;
+    }
+
+    .signup-title {
+      font-size: 1.3rem;
+    }
+
+    .password-rules {
+      grid-template-columns: 1fr;
+    }
+
+    .terms-modal {
+      padding: 0 !important;
+    }
+
+    .terms-modal .modal-dialog {
+      width: calc(100vw - 1rem);
+      margin: auto !important;
+    }
+
+    .terms-modal .modal-content {
+      max-height: calc(100vh - 1rem);
+    }
+
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="signup-page">
+  <div class="container">
+    <div class="signup-shell">
+      <aside class="signup-panel">
+        <span class="signup-panel__eyebrow">
+          <i class="fas fa-seedling"></i>
+          BUFIA Access
+        </span>
+        <h1>Create your account and continue with membership.</h1>
+        <p>
+          Register for the BUFIA Management System to access machine services, irrigation scheduling,
+          and membership application steps in one place.
+        </p>
+        <ul class="signup-feature-list">
+          <li>
+            <span><i class="fas fa-user-check"></i></span>
+            <div>
+              <strong>Simple sign up</strong><br>
+              Use your username, email, and password to get started.
+            </div>
+          </li>
+          <li>
+            <span><i class="fas fa-file-signature"></i></span>
+            <div>
+              <strong>Membership-ready</strong><br>
+              After registration, you can continue with the BUFIA membership process.
+            </div>
+          </li>
+          <li>
+            <span><i class="fas fa-shield-heart"></i></span>
+            <div>
+              <strong>Protected access</strong><br>
+              Terms acceptance is required before creating an account.
+            </div>
+          </li>
+        </ul>
+      </aside>
+
+      <section class="signup-card">
+        <div class="signup-card__body">
+          <div class="signup-header">
+            <img src="{% static 'img/logo.png' %}" alt="BUFIA Logo" class="signup-logo img-fluid">
+            <h1 class="signup-title">{% trans "Create Account" %}</h1>
+            <p class="signup-subtitle">Join the BUFIA Management System</p>
+          </div>
+
+          <form class="signup" id="signup_form" method="post" action="{% url 'account_signup' %}">
+            {% csrf_token %}
+
+            {% if form.errors %}
+            <div class="alert alert-danger signup-alert" role="alert">
+              {% if form.non_field_errors %}
+                {% for error in form.non_field_errors %}
+                  <div>{{ error }}</div>
+                {% endfor %}
+              {% endif %}
+              {% for field in form %}
+                {% for error in field.errors %}
+                  <div>
+                    {% if field.label %}{{ field.label }}:{% endif %} {{ error }}
+                  </div>
+                {% endfor %}
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="mb-3">
+              <label for="id_username" class="form-label">{% trans "Username" %}</label>
+              <input
+                type="text"
+                name="username"
+                id="id_username"
+                value="{{ form.username.value|default:'' }}"
+                class="form-control {% if form.username.errors %}is-invalid{% endif %}"
+                placeholder="Choose a username"
+                autocomplete="username"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                required
+              >
+              <div class="field-feedback">
+                {% for error in form.username.errors %}
+                  {{ error }}
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="id_email" class="form-label">{% trans "Email Address" %}</label>
+              <input
+                type="email"
+                name="email"
+                id="id_email"
+                value="{{ form.email.value|default:'' }}"
+                class="form-control {% if form.email.errors %}is-invalid{% endif %}"
+                placeholder="Enter your email address"
+                autocomplete="email"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                required
+              >
+              <div class="field-feedback">
+                {% for error in form.email.errors %}
+                  {{ error }}
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="id_password1" class="form-label">{% trans "Password" %}</label>
+              <div class="password-field" id="passwordFieldWrap">
+                <input
+                  type="password"
+                  name="password1"
+                  id="id_password1"
+                  class="form-control {% if form.password1.errors %}is-invalid{% endif %}"
+                  placeholder="Create a password"
+                  autocomplete="new-password"
+                  required
+                >
+                <button type="button" class="password-toggle" data-target="id_password1" aria-label="Toggle password visibility">
+                  <i class="far fa-eye"></i>
+                </button>
+              </div>
+              <div class="field-feedback">
+                {% for error in form.password1.errors %}
+                  {{ error }}
+                {% endfor %}
+              </div>
+              <div class="password-strength">
+                <div class="password-strength-meter" id="password-meter"></div>
+              </div>
+              <small class="password-feedback" id="password-feedback">Password should be at least 8 characters.</small>
+              <div class="password-rules" id="password-rules">
+                <div class="password-rule" data-rule="length"><i class="far fa-circle"></i><span>At least 8 characters</span></div>
+                <div class="password-rule" data-rule="upper"><i class="far fa-circle"></i><span>Uppercase letter</span></div>
+                <div class="password-rule" data-rule="number"><i class="far fa-circle"></i><span>Number</span></div>
+                <div class="password-rule" data-rule="symbol"><i class="far fa-circle"></i><span>Special symbol</span></div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="id_password2" class="form-label">{% trans "Confirm Password" %}</label>
+              <div class="password-field">
+                <input
+                  type="password"
+                  name="password2"
+                  id="id_password2"
+                  class="form-control {% if form.password2.errors %}is-invalid{% endif %}"
+                  placeholder="Confirm your password"
+                  autocomplete="new-password"
+                  required
+                >
+                <button type="button" class="password-toggle" data-target="id_password2" aria-label="Toggle password visibility">
+                  <i class="far fa-eye"></i>
+                </button>
+              </div>
+              <div class="field-feedback">
+                {% for error in form.password2.errors %}
+                  {{ error }}
+                {% endfor %}
+              </div>
+              <small class="password-match-feedback" id="password-match-feedback">Re-enter the same password to confirm it.</small>
+            </div>
+
+            {% if redirect_field_value %}
+            <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
+            {% endif %}
+
+            <div class="form-check form-check-terms mb-3">
+              <input
+                class="form-check-input {% if form.accept_terms.errors %}is-invalid{% endif %}"
+                type="checkbox"
+                value="true"
+                id="id_accept_terms"
+                name="accept_terms"
+                {% if form.accept_terms.value %}checked{% endif %}
+                required
+              >
+              <label class="form-check-label ms-2" for="id_accept_terms">
+                I have read and agree to the
+                <a href="#" class="auth-link" data-bs-toggle="modal" data-bs-target="#termsModal">BUFIA Terms &amp; Conditions</a>.
+              </label>
+              <div class="field-feedback {% if form.accept_terms.errors %}d-block{% endif %}">
+                {% for error in form.accept_terms.errors %}
+                  {{ error }}
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="d-grid mb-3">
+              <button class="btn btn-primary" type="submit">
+                <i class="fas fa-user-plus me-2"></i>{% trans "Sign Up" %}
+              </button>
+            </div>
+
+            <div class="text-center">
+              <p class="mb-0">
+                {% trans "Already have an account?" %}
+                <a class="auth-link" href="{% url 'account_login' %}">{% trans "Sign In" %}</a>
+              </p>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade terms-modal" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="termsModalLabel">BUFIA Terms &amp; Conditions</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="terms-card border-0 p-0">
+          <p>By creating an account, you confirm that you are an authorized member of Bawayan United Farmers Irrigations Incorporated (BUFIA) and agree to abide by the following rules:</p>
+          <h4>Use of the System</h4>
+          <ul>
+            <li>Account access is provided to support BUFIA operations such as machine reservations, maintenance tracking, irrigation scheduling, and farmer communications.</li>
+            <li>You must provide accurate profile and membership details. Any change in contact information should be updated promptly.</li>
+            <li>Sharing login credentials or impersonating another member is strictly prohibited.</li>
+          </ul>
+          <h4>Data Responsibility</h4>
+          <ul>
+            <li>Information you submit, including rental forms, reports, and photos, must be truthful and authorized for BUFIA use.</li>
+            <li>You acknowledge that BUFIA administrators may audit, retain, or remove data that violates policies or legal requirements.</li>
+            <li>Downloaded documents or reports should be stored securely to protect member privacy.</li>
+          </ul>
+          <h4>Community Conduct</h4>
+          <ul>
+            <li>Respect other members when communicating through the platform.</li>
+            <li>Use equipment responsibly and follow the schedules approved within the system.</li>
+            <li>Report technical issues, safety concerns, or suspected misuse to BUFIA officers immediately.</li>
+          </ul>
+          <p class="mb-0">BUFIA may suspend or terminate accounts that violate these conditions or applicable laws.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const signupForm = document.getElementById('signup_form');
+    if (!signupForm) {
+      return;
+    }
+
+    const termsModal = document.getElementById('termsModal');
+    if (termsModal && termsModal.parentElement !== document.body) {
+      document.body.appendChild(termsModal);
+    }
+
+
+
+    const passwordToggles = document.querySelectorAll('.password-toggle');
+    passwordToggles.forEach((toggle) => {
+      toggle.addEventListener('click', function () {
+        const targetId = this.getAttribute('data-target');
+        const passwordField = document.getElementById(targetId);
+        if (!passwordField) {
+          return;
+        }
+
+        const isPassword = passwordField.getAttribute('type') === 'password';
+        passwordField.setAttribute('type', isPassword ? 'text' : 'password');
+
+        const icon = this.querySelector('i');
+        if (icon) {
+          icon.classList.toggle('fa-eye', !isPassword);
+          icon.classList.toggle('fa-eye-slash', isPassword);
+        }
+      });
+    });
+
+    const formInputs = signupForm.querySelectorAll('.form-control');
+    formInputs.forEach((input) => {
+      input.addEventListener('blur', function () {
+        if (this.hasAttribute('required') && this.value.trim() === '') {
+          this.classList.add('is-invalid');
+        }
+      });
+
+      input.addEventListener('input', function () {
+        this.classList.remove('is-invalid');
+      });
+    });
+
+    const passwordInput = document.getElementById('id_password1');
+    const confirmPassword = document.getElementById('id_password2');
+    const strengthMeter = document.getElementById('password-meter');
+    const strengthFeedback = document.getElementById('password-feedback');
+    const passwordFieldWrap = document.getElementById('passwordFieldWrap');
+    const passwordMatchFeedback = document.getElementById('password-match-feedback');
+
+    if (passwordInput && strengthMeter && strengthFeedback) {
+      const passwordRules = {
+        length: document.querySelector('[data-rule="length"]'),
+        upper: document.querySelector('[data-rule="upper"]'),
+        number: document.querySelector('[data-rule="number"]'),
+        symbol: document.querySelector('[data-rule="symbol"]'),
+      };
+
+      function setRuleState(element, isValid) {
+        if (!element) {
+          return;
+        }
+        const icon = element.querySelector('i');
+        element.classList.toggle('is-valid', isValid);
+        if (icon) {
+          icon.className = isValid ? 'fas fa-check-circle' : 'far fa-circle';
+        }
+      }
+
+      function updatePasswordStrength() {
+        const value = this.value;
+        const checks = {
+          length: value.length >= 8,
+          upper: /[A-Z]/.test(value),
+          number: /[0-9]/.test(value),
+          symbol: /[^A-Za-z0-9]/.test(value),
+        };
+        const score = Object.values(checks).filter(Boolean).length;
+
+        strengthMeter.className = 'password-strength-meter';
+        if (passwordFieldWrap) {
+          passwordFieldWrap.classList.remove('password-field--weak', 'password-field--medium', 'password-field--strong');
+        }
+
+        Object.entries(passwordRules).forEach(([key, element]) => {
+          setRuleState(element, checks[key]);
+        });
+
+        if (!value.length) {
+          strengthMeter.style.width = '0';
+          strengthFeedback.textContent = 'Password should be at least 8 characters.';
+        } else if (score <= 1) {
+          strengthMeter.classList.add('strength-weak');
+          strengthFeedback.textContent = 'Weak password. Add more required items below.';
+          if (passwordFieldWrap) {
+            passwordFieldWrap.classList.add('password-field--weak');
+          }
+        } else if (score <= 3) {
+          strengthMeter.classList.add('strength-medium');
+          strengthFeedback.textContent = 'Medium password. You are close to a strong password.';
+          if (passwordFieldWrap) {
+            passwordFieldWrap.classList.add('password-field--medium');
+          }
+        } else {
+          strengthMeter.classList.add('strength-strong');
+          strengthFeedback.textContent = 'Strong password.';
+          if (passwordFieldWrap) {
+            passwordFieldWrap.classList.add('password-field--strong');
+          }
+        }
+
+        if (confirmPassword && confirmPassword.value) {
+          updatePasswordMatch();
+        }
+      }
+
+      function updatePasswordMatch() {
+        if (!confirmPassword || !passwordMatchFeedback) {
+          return;
+        }
+
+        const confirmValue = confirmPassword.value;
+        if (!confirmValue) {
+          confirmPassword.classList.remove('is-invalid');
+          passwordMatchFeedback.textContent = 'Re-enter the same password to confirm it.';
+          passwordMatchFeedback.classList.remove('is-match', 'is-mismatch');
+          return;
+        }
+
+        if (confirmValue === passwordInput.value) {
+          confirmPassword.classList.remove('is-invalid');
+          passwordMatchFeedback.textContent = 'Passwords match.';
+          passwordMatchFeedback.classList.add('is-match');
+          passwordMatchFeedback.classList.remove('is-mismatch');
+        } else {
+          confirmPassword.classList.add('is-invalid');
+          passwordMatchFeedback.textContent = 'Passwords do not match.';
+          passwordMatchFeedback.classList.add('is-mismatch');
+          passwordMatchFeedback.classList.remove('is-match');
+        }
+      }
+
+      passwordInput.addEventListener('input', updatePasswordStrength);
+      confirmPassword.addEventListener('input', updatePasswordMatch);
+      updatePasswordStrength.call(passwordInput);
+    }
+  });
+</script>
+{% endblock %}

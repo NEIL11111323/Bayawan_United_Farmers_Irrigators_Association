@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Completed Jobs - Operator - BUFIA{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/admin-layout-fixes.css' %}" rel="stylesheet">
+<style>
+.harvest-summary{background:linear-gradient(135deg,#fef3c7,#fde68a);padding:1rem;border-radius:10px;margin-top:0.75rem;border:2px solid #fbbf24}
+.harvest-summary h5{font-size:1rem;font-weight:700;color:#92400e;margin-bottom:0.75rem;display:flex;align-items:center;gap:.5rem}
+.harvest-data{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0.75rem}
+.harvest-item{text-align:center;background:#fff;padding:0.75rem;border-radius:8px}
+.harvest-number{font-size:1.4rem;font-weight:800;color:#f59e0b;margin-bottom:.2rem}
+.harvest-label{font-size:.7rem;color:#6b7280;font-weight:600}
+article.page-content-card { padding: 1rem; border-radius: 12px; margin-bottom: 0.75rem !important; }
+.row.g-4 { gap: 0.75rem !important; margin-bottom: 1rem !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas fa-check-circle"></i> Work History</span>
+            <h1 class="app-page__title">Completed Jobs</h1>
+            <p class="app-page__subtitle mb-0">Your successfully completed work history</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'machines:operator_main_dashboard' %}" class="btn btn-outline-secondary app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>Back
+            </a>
+        </div>
+    </section>
+
+<!-- Statistics -->
+<section class="page-stat-grid mb-4">
+    <article class="page-stat-card page-stat-card--success">
+        <div class="page-stat-card__icon"><i class="fas fa-check-circle"></i></div>
+        <div class="page-stat-card__content">
+            <p class="page-stat-card__label">Total Completed</p>
+            <h2 class="page-stat-card__value">{{ jobs.count }}</h2>
+        </div>
+    </article>
+    <article class="page-stat-card page-stat-card--info">
+        <div class="page-stat-card__icon"><i class="fas fa-money-bill"></i></div>
+        <div class="page-stat-card__content">
+            <p class="page-stat-card__label">Cash/Online</p>
+            <h2 class="page-stat-card__value">{{ cash_count }}</h2>
+        </div>
+    </article>
+    <article class="page-stat-card page-stat-card--warning">
+        <div class="page-stat-card__icon"><i class="fas fa-wheat-awn"></i></div>
+        <div class="page-stat-card__content">
+            <p class="page-stat-card__label">In-Kind</p>
+            <h2 class="page-stat-card__value">{{ inkind_count }}</h2>
+        </div>
+    </article>
+    <article class="page-stat-card page-stat-card--primary">
+        <div class="page-stat-card__icon"><i class="fas fa-sack"></i></div>
+        <div class="page-stat-card__content">
+            <p class="page-stat-card__label">Total Sacks</p>
+            <h2 class="page-stat-card__value">{{ total_harvest|floatformat:0|default:"0" }}</h2>
+        </div>
+    </article>
+</section>
+
+{% if jobs %}
+{% for job in jobs %}
+<article class="page-content-card border-success border-start border-4 mb-4">
+    <div class="d-flex justify-content-between align-items-start mb-4 pb-3 border-bottom">
+        <h3 class="h5 mb-0 fw-bold"><i class="fas fa-tractor text-success me-2"></i>{{job.machine.name}}</h3>
+        <div class="d-flex gap-2">
+            {% if job.payment_type == 'in_kind' %}
+            <span class="badge bg-warning text-dark"><i class="fas fa-wheat-awn me-1"></i>In-Kind</span>
+            {% else %}
+            <span class="badge bg-info text-dark"><i class="fas fa-money-bill me-1"></i>Cash/Online</span>
+            {% endif %}
+            <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Completed</span>
+        </div>
+    </div>
+    
+    <div class="row g-4 mb-4">
+        <div class="col-sm-6 col-md-3">
+            <div class="text-uppercase text-muted small fw-bold mb-1"><i class="fas fa-user me-1"></i>Member</div>
+            <div class="fw-bold">{{job.user.get_full_name}}</div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="text-uppercase text-muted small fw-bold mb-1"><i class="fas fa-calendar me-1"></i>Completed Date</div>
+            <div class="fw-bold">{{job.updated_at|date:"M d, Y"}}</div>
+        </div>
+        {% if job.field_location %}
+        <div class="col-sm-6 col-md-3">
+            <div class="text-uppercase text-muted small fw-bold mb-1"><i class="fas fa-map-marker-alt me-1"></i>Location</div>
+            <div class="fw-bold">{{job.field_location}}</div>
+        </div>
+        {% endif %}
+        {% if job.area %}
+        <div class="col-sm-6 col-md-3">
+            <div class="text-uppercase text-muted small fw-bold mb-1"><i class="fas fa-ruler-combined me-1"></i>Area</div>
+            <div class="fw-bold">{{job.area}} hectares</div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if job.payment_type == 'in_kind' and job.total_harvest_sacks %}
+    <div class="harvest-summary">
+        <h5><i class="fas fa-wheat-awn"></i>Harvest Summary</h5>
+        <div class="harvest-data">
+            <div class="harvest-item">
+                <div class="harvest-number">{{job.total_harvest_sacks|floatformat:0}}</div>
+                <div class="harvest-label">Total Harvested</div>
+            </div>
+            <div class="harvest-item">
+                <div class="harvest-number">{{job.bufia_share|floatformat:0}}</div>
+                <div class="harvest-label">BUFIA Share</div>
+            </div>
+            <div class="harvest-item">
+                <div class="harvest-number">{{job.member_share|floatformat:0}}</div>
+                <div class="harvest-label">Member Share</div>
+            </div>
+        </div>
+        {% if job.operator_reported_at %}
+        <div class="mt-2 text-center">
+            <span class="badge bg-light text-dark shadow-sm border mt-3">
+                <i class="fas fa-clock text-muted"></i> Reported on {{job.operator_reported_at|date:"M d, Y g:i A"}}
+            </span>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if job.operator_notes %}
+    <div class="alert alert-info mt-3 mb-0">
+        <strong><i class="fas fa-sticky-note me-1"></i>Notes:</strong> {{job.operator_notes}}
+    </div>
+    {% endif %}
+
+    <div class="mt-4 d-flex justify-content-between align-items-center">
+        <small class="text-muted">
+            <i class="fas fa-calendar-check me-1"></i>Started: {{job.start_date|date:"M d, Y"}} | 
+            <i class="fas fa-check-circle text-success ms-2 me-1"></i>Completed: {{job.updated_at|date:"M d, Y"}}
+        </small>
+        <a href="{% url 'machines:operator_job_detail' job.id %}" class="btn btn-sm btn-outline-secondary">
+            View Details
+        </a>
+    </div>
+</article>
+{% endfor %}
+{% else %}
+<section class="page-content-card page-empty-card">
+    <i class="fas fa-clipboard-list"></i>
+    <h5>No Completed Jobs Yet</h5>
+    <p class="text-muted mb-0">Your completed jobs will appear here once you finish your assignments.</p>
+</section>
+{% endif %}
+</div>
+{% endblock %}

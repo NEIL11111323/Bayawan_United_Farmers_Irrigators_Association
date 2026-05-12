@@ -1,0 +1,1605 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Membership Report - BUFIA{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/report-center.css' %}" rel="stylesheet">
+<style>
+    .membership-report-table .proof-action-cell {
+        min-width: 150px;
+    }
+
+    .membership-report-table .proof-action-group {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+
+    .member-info-modal {
+        position: fixed;
+        inset: 0;
+        display: none;
+        padding: 1.5rem;
+        box-sizing: border-box;
+        overflow: hidden;
+        background: rgba(15, 23, 42, 0.32);
+        z-index: 1060;
+    }
+
+    .member-info-modal.is-open {
+        display: block;
+    }
+
+    .member-info-modal__shell {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    .member-info-modal__dialog {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: min(980px, calc(100vw - 3rem));
+        max-height: calc(100dvh - 3rem);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 18px;
+        border: 1px solid rgba(226, 232, 240, 0.95);
+        background: #ffffff;
+        box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+    }
+
+    .member-info-modal__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.95rem 1.1rem 0.85rem;
+        border-bottom: 1px solid #e2e8f0;
+        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+    }
+
+    .member-info-modal__eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: #1d4ed8;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .member-info-modal__title {
+        margin: 0.2rem 0 0;
+        color: #0f172a;
+        font-size: 1.15rem;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    .member-info-modal__subtitle {
+        margin: 0.2rem 0 0;
+        color: #64748b;
+        font-size: 0.82rem;
+        line-height: 1.45;
+    }
+
+    .member-info-modal__close {
+        border: none;
+        background: transparent;
+        color: #64748b;
+        font-size: 1.2rem;
+        line-height: 1;
+        padding: 0.15rem;
+    }
+
+    .member-info-modal__close:hover {
+        color: #0f172a;
+    }
+
+    .member-info-modal__body {
+        overflow-y: auto;
+        padding: 1rem 1.1rem;
+        display: grid;
+        gap: 1rem;
+    }
+
+    .member-info-modal__panel {
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        background: #ffffff;
+        overflow: hidden;
+    }
+
+    .member-info-modal__panel-header {
+        padding: 0.8rem 0.9rem 0.65rem;
+        border-bottom: 1px solid #e2e8f0;
+        background: #f8fbff;
+    }
+
+    .member-info-modal__panel-title {
+        margin: 0;
+        color: #0f172a;
+        font-size: 0.86rem;
+        font-weight: 800;
+        line-height: 1.25;
+    }
+
+    .member-info-modal__panel-text {
+        margin: 0.2rem 0 0;
+        color: #64748b;
+        font-size: 0.78rem;
+        line-height: 1.45;
+    }
+
+    .member-info-modal__table {
+        margin-bottom: 0;
+    }
+
+    .member-info-modal__table th {
+        width: 34%;
+        background: #f8fafc;
+        color: #334155;
+        font-weight: 700;
+    }
+
+    .member-info-modal__table th,
+    .member-info-modal__table td {
+        padding: 0.75rem 0.9rem;
+        border-color: #e2e8f0;
+        vertical-align: top;
+    }
+
+    .member-info-modal__summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.85rem;
+        padding: 1rem 1.1rem 0;
+    }
+
+    .member-info-modal__summary-card {
+        border: 1px solid #dbe4f0;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+        padding: 0.9rem 1rem;
+        min-height: 96px;
+    }
+
+    .member-info-modal__summary-label {
+        display: block;
+        margin-bottom: 0.35rem;
+        color: #64748b;
+        font-size: 0.73rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .member-info-modal__summary-value {
+        color: #0f172a;
+        font-size: 0.98rem;
+        font-weight: 800;
+        line-height: 1.4;
+        word-break: break-word;
+    }
+
+    @media (max-width: 767px) {
+        .member-info-modal {
+            padding: 1rem;
+        }
+
+        .member-info-modal__dialog {
+            width: min(980px, calc(100vw - 2rem));
+            max-height: calc(100dvh - 2rem);
+        }
+
+        .member-info-modal__summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            padding-top: 0.9rem;
+        }
+
+        .member-info-modal__table th,
+        .member-info-modal__table td {
+            display: block;
+            width: 100%;
+        }
+    }
+
+    .proof-modal {
+        position: fixed;
+        inset: 0;
+        display: none;
+        padding: 1.5rem;
+        box-sizing: border-box;
+        overflow: hidden;
+        background: rgba(15, 23, 42, 0.32);
+        z-index: 1060;
+    }
+
+    .proof-modal.is-open {
+        display: block;
+    }
+
+    .proof-modal__shell {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    .proof-modal__dialog {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: min(1180px, calc(100vw - 3rem));
+        min-height: min(720px, calc(100dvh - 3rem));
+        height: min(86dvh, 920px);
+        max-height: calc(100dvh - 3rem);
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 18px;
+        border: 1px solid rgba(226, 232, 240, 0.95);
+        background: #ffffff;
+        box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+    }
+
+    .proof-modal__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.95rem 1.1rem 0.85rem;
+        border-bottom: 1px solid #e2e8f0;
+        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+    }
+
+    .proof-modal__eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: #0f766e;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .proof-modal__title {
+        margin: 0.2rem 0 0;
+        color: #0f172a;
+        font-size: 1.15rem;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    .proof-modal__subtitle {
+        margin: 0.2rem 0 0;
+        color: #64748b;
+        font-size: 0.82rem;
+        line-height: 1.45;
+    }
+
+    .proof-modal__close {
+        border: none;
+        background: transparent;
+        color: #64748b;
+        font-size: 1.2rem;
+        line-height: 1;
+        padding: 0.15rem;
+    }
+
+    .proof-modal__close:hover {
+        color: #0f172a;
+    }
+
+    .proof-modal__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(340px, 1fr) minmax(0, 1.4fr);
+        gap: 1rem;
+        padding: 0.95rem 1.1rem 1rem;
+        overflow: hidden;
+        align-items: stretch;
+    }
+
+    .proof-modal__panel {
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        background: #ffffff;
+        overflow: hidden;
+    }
+
+    .proof-modal__panel-header {
+        padding: 0.8rem 0.9rem 0.65rem;
+        border-bottom: 1px solid #e2e8f0;
+        background: #f8fbff;
+    }
+
+    .proof-modal__panel-title {
+        margin: 0;
+        color: #0f172a;
+        font-size: 0.86rem;
+        font-weight: 800;
+        line-height: 1.25;
+    }
+
+    .proof-modal__panel-text {
+        margin: 0.2rem 0 0;
+        color: #64748b;
+        font-size: 0.78rem;
+        line-height: 1.45;
+    }
+
+    .proof-modal__details {
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .proof-modal__panel-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .proof-modal__detail-list {
+        padding: 0 1rem;
+    }
+
+    .proof-modal__detail-row {
+        display: grid;
+        grid-template-columns: minmax(120px, 0.9fr) minmax(0, 1.2fr);
+        gap: 0.8rem;
+        padding: 0.72rem 0;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .proof-modal__detail-row:last-child {
+        border-bottom: none;
+    }
+
+    .proof-modal__detail-label {
+        color: #334155;
+        font-weight: 700;
+        font-size: 0.82rem;
+    }
+
+    .proof-modal__detail-value {
+        color: #0f172a;
+        font-weight: 600;
+        word-break: break-word;
+        font-size: 0.92rem;
+        line-height: 1.5;
+    }
+
+    .proof-modal__note {
+        margin: 0.85rem 1rem 0;
+        max-height: 180px;
+        overflow: auto;
+        padding: 0.85rem 0.95rem;
+        border-radius: 12px;
+        border: 1px solid #dbe4f0;
+        background: #f8fafc;
+        color: #334155;
+        white-space: pre-line;
+        font-size: 0.88rem;
+        line-height: 1.55;
+    }
+
+    .proof-modal__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+        padding: 0.85rem 1rem 1rem;
+        margin-top: auto;
+    }
+
+    .proof-modal__action-btn {
+        flex: 1 1 auto;
+        text-align: center;
+        justify-content: center;
+    }
+
+    .proof-modal__file-list {
+        display: grid;
+        gap: 0.5rem;
+        padding: 0.85rem 1rem 0;
+    }
+
+    .proof-modal__file-button {
+        width: 100%;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.65rem 0.75rem;
+        border: 1px solid #dbe4f0;
+        border-radius: 12px;
+        background: #f8fafc;
+        color: #0f172a;
+        font-weight: 700;
+        font-size: 0.82rem;
+    }
+
+    .proof-modal__file-button:hover {
+        border-color: #94a3b8;
+        background: #f1f5f9;
+    }
+
+    .proof-modal__file-button.is-active {
+        border-color: #0f766e;
+        background: #ecfdf5;
+        color: #0f172a;
+    }
+
+    .proof-modal__file-button small {
+        display: block;
+        margin-top: 0.15rem;
+        color: #64748b;
+        font-weight: 600;
+        font-size: 0.74rem;
+    }
+
+    .proof-modal__preview-files {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.65rem;
+    }
+
+    .proof-modal__preview-file-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.35rem 0.65rem;
+        border-radius: 999px;
+        border: 1px solid #dbe4f0;
+        background: #ffffff;
+        color: #475569;
+        font-size: 0.74rem;
+        font-weight: 700;
+    }
+
+    .proof-modal__preview {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        padding: 0.8rem;
+        background: #f8fbff;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .proof-modal__preview-zoomable {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .proof-modal__preview-stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 320px;
+        height: 100%;
+        overflow: auto;
+        border: 1px solid #dbe4f0;
+        border-radius: 14px;
+        background: #ffffff;
+        cursor: zoom-in;
+    }
+
+    .proof-modal__preview-stage.is-zoomed {
+        cursor: grab;
+    }
+
+    .proof-modal__preview-stage.is-dragging {
+        cursor: grabbing;
+    }
+
+    .proof-modal__preview-image {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        transform-origin: center center;
+        transition: transform 0.15s ease;
+        user-select: none;
+        -webkit-user-drag: none;
+        pointer-events: none;
+    }
+
+    .proof-modal__preview-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.55rem;
+    }
+
+    .proof-modal__zoom-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        align-items: center;
+    }
+
+    .proof-modal__zoom-hint {
+        color: #64748b;
+        font-size: 0.76rem;
+        font-weight: 600;
+    }
+
+    .proof-modal__preview-frame {
+        width: 100%;
+        min-height: 68vh;
+        border: 1px solid #dbe4f0;
+        border-radius: 14px;
+        background: #ffffff;
+    }
+
+    .proof-modal__missing-alert {
+        margin: 0.85rem 1rem 0;
+        padding: 0.85rem 0.95rem;
+        border-radius: 12px;
+        border: 1px solid #f3dfb3;
+        background: #fff8e8;
+        color: #9a3412;
+        font-size: 0.85rem;
+        line-height: 1.5;
+    }
+
+    .proof-modal__preview-placeholder {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.7rem;
+        min-height: 0;
+        border: 1px dashed #cbd5e1;
+        border-radius: 14px;
+        background: #ffffff;
+        color: #64748b;
+        text-align: center;
+        padding: 1.25rem;
+    }
+
+    .membership-report-page .membership-print-sheet {
+        display: none;
+    }
+
+    .membership-report-page .membership-print-document {
+        display: grid;
+        gap: 0.5rem;
+    }
+
+    .membership-report-page .membership-print-brand {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.9rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #cbd5e1;
+    }
+
+    .membership-report-page .membership-print-brand__left {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        min-width: 0;
+    }
+
+    .membership-report-page .membership-print-brand__logo {
+        width: 46px;
+        height: 46px;
+        object-fit: contain;
+    }
+
+    .membership-report-page .membership-print-brand__title {
+        margin: 0;
+        color: #0f172a;
+        font-size: 1rem;
+        line-height: 1.2;
+    }
+
+    .membership-report-page .membership-print-brand__sub {
+        margin: 0.18rem 0 0;
+        color: #475569;
+        font-size: 0.76rem;
+        line-height: 1.3;
+    }
+
+    .membership-report-page .membership-print-brand__meta {
+        text-align: right;
+        color: #475569;
+        font-size: 0.73rem;
+        line-height: 1.35;
+        white-space: nowrap;
+    }
+
+    .membership-report-page .membership-print-summary {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .membership-report-page .membership-print-summary th,
+    .membership-report-page .membership-print-summary td {
+        border: 1px solid #cbd5e1;
+        padding: 0.24rem 0.35rem;
+        font-size: 0.72rem;
+    }
+
+    .membership-report-page .membership-print-summary th {
+        background: #f8fafc;
+        color: #334155;
+        text-align: left;
+        width: 17%;
+    }
+
+    .membership-report-page .membership-print-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    .membership-report-page .membership-print-table th,
+    .membership-report-page .membership-print-table td {
+        border: 1px solid #cbd5e1;
+        padding: 0.12rem 0.18rem;
+        font-size: 8.4px;
+        line-height: 1.2;
+        vertical-align: top;
+    }
+
+    .membership-report-page .membership-print-table thead th {
+        background: #eef2f7;
+        color: #334155;
+        text-transform: uppercase;
+        letter-spacing: 0.01em;
+        font-weight: 800;
+        white-space: normal;
+    }
+
+    .membership-report-page .membership-print-table .col-idx { width: 4%; text-align: center; }
+    .membership-report-page .membership-print-table .col-name { width: 24%; }
+    .membership-report-page .membership-print-table .col-sector { width: 12%; }
+    .membership-report-page .membership-print-table .col-contact { width: 12%; }
+    .membership-report-page .membership-print-table .col-location { width: 20%; }
+    .membership-report-page .membership-print-table .col-size { width: 8%; text-align: right; white-space: nowrap; }
+    .membership-report-page .membership-print-table .col-status { width: 10%; white-space: normal; word-break: break-word; }
+    .membership-report-page .membership-print-table .col-approved { width: 10%; white-space: nowrap; }
+
+    .membership-report-page .membership-print-table td.col-name,
+    .membership-report-page .membership-print-table td.col-location {
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 991px) {
+        .proof-modal__body {
+            grid-template-columns: 1fr;
+        }
+
+        .proof-modal__preview-image,
+        .proof-modal__preview-frame {
+            max-height: 52vh;
+            min-height: 52vh;
+        }
+
+        .proof-modal__preview-stage {
+            min-height: 52vh;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .proof-modal {
+            padding: 1rem;
+        }
+
+        .proof-modal__shell {
+            width: 100%;
+        }
+
+        .proof-modal__dialog {
+            width: min(1024px, calc(100vw - 2rem));
+            min-height: min(720px, calc(100dvh - 2rem));
+            height: min(90dvh, 920px);
+            max-height: calc(100dvh - 2rem);
+            border-radius: 20px;
+        }
+
+        .proof-modal__header,
+        .proof-modal__body {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        .proof-modal__detail-row {
+            grid-template-columns: 1fr;
+            gap: 0.35rem;
+        }
+    }
+
+    @media print {
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+
+        html,
+        body {
+            margin: 0 !important;
+            padding: 0 !important;
+            height: auto !important;
+        }
+
+        .main-content {
+            margin-top: 0 !important;
+            min-height: auto !important;
+            padding: 0 !important;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+        }
+
+        .main-content > * {
+            max-width: 100% !important;
+            margin: 0 !important;
+        }
+
+        .membership-report-page {
+            margin: 0 !important;
+            padding: 0 !important;
+            max-width: 100% !important;
+        }
+
+        .no-print,
+        .modal,
+        .member-info-modal,
+        .proof-modal {
+            display: none !important;
+        }
+
+        .membership-report-page > :not(.membership-print-sheet) {
+            display: none !important;
+        }
+
+        .membership-report-page .membership-print-sheet {
+            display: block !important;
+            margin: 0 !important;
+            padding: 6mm !important;
+        }
+
+        .membership-report-page .membership-print-table thead {
+            display: table-header-group;
+        }
+
+        .membership-report-page .membership-print-table tbody tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system membership-report-page">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas fa-users"></i> Member Report</span>
+            <h1 class="app-page__title">Membership</h1>
+            <p class="app-page__subtitle">Track member verification, new registrations, and approval status in one clean administrative report.</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'reports:export_membership_report_excel' %}?{{ request.GET.urlencode }}" class="btn btn-outline-primary">
+                <i class="fas fa-file-excel me-2"></i>Export Excel
+            </a>
+            <a href="{% url 'reports:export_membership_report_pdf' %}{% if request.GET %}?{{ request.GET.urlencode }}&preview=1{% else %}?preview=1{% endif %}" class="btn btn-outline-secondary" target="_blank" rel="noopener">
+                <i class="fas fa-print me-2"></i>Preview
+            </a>
+            <a href="{% url 'reports:export_membership_report_pdf' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" class="btn btn-outline-secondary">
+                <i class="fas fa-file-pdf me-2"></i>Export PDF
+            </a>
+        </div>
+    </section>
+
+    <section class="page-stat-grid">
+        <article class="page-stat-card page-stat-card--primary">
+            <div class="page-stat-card__icon"><i class="fas fa-users"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Total Members</p>
+                <h2 class="page-stat-card__value">{{ stats.total }}</h2>
+                <p class="page-stat-card__meta">All registered member accounts</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--success">
+            <div class="page-stat-card__icon"><i class="fas fa-circle-check"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Active Members</p>
+                <h2 class="page-stat-card__value">{{ stats.active }}</h2>
+                <p class="page-stat-card__meta">Verified members with active standing</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--warning">
+            <div class="page-stat-card__icon"><i class="fas fa-hourglass-half"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Pending Approval</p>
+                <h2 class="page-stat-card__value">{{ stats.pending }}</h2>
+                <p class="page-stat-card__meta">Submitted and awaiting verification</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--info">
+            <div class="page-stat-card__icon"><i class="fas fa-user-plus"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">New Members</p>
+                <h2 class="page-stat-card__value">{{ stats.new_members }}</h2>
+                <p class="page-stat-card__meta">Count within the selected date range</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--info">
+            <div class="page-stat-card__icon"><i class="fas fa-user-check"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Recently Approved</p>
+                <h2 class="page-stat-card__value">{{ stats.recent_approved }}</h2>
+                <p class="page-stat-card__meta">Approved members within the selected approval range</p>
+            </div>
+        </article>
+    </section>
+
+    <section class="page-filter-card page-filter-bar">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label">Member Status</label>
+                <select name="filter" class="form-select form-select-sm">
+                    <option value="all" {% if filter_type == "all" %}selected{% endif %}>All Members</option>
+                    <option value="active" {% if filter_type == "active" %}selected{% endif %}>Active Only</option>
+                    <option value="pending" {% if filter_type == "pending" %}selected{% endif %}>Pending Only</option>
+                    <option value="recent_approved" {% if filter_type == "recent_approved" %}selected{% endif %}>Recently Approved</option>
+                    <option value="inactive" {% if filter_type == "inactive" %}selected{% endif %}>Inactive / Not Submitted</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label">Date Range</label>
+                <select name="date_range" class="form-select form-select-sm">
+                    {% for value, label in date_range_options %}
+                    <option value="{{ value }}" {% if filters.date_range == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label">Start Date</label>
+                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ filters.start_date }}">
+            </div>
+            <div class="col-auto">
+                <label class="form-label">End Date</label>
+                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ filters.end_date }}">
+            </div>
+            <div class="col-auto page-filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+                <a href="{% url 'reports:membership_report' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="page-section">
+        <section class="page-table-card">
+            <div class="page-table-card__header px-4 pt-4">
+                <div>
+                    <h2 class="page-table-card__title">{{ filter_heading }}</h2>
+                    <p class="page-content-card__text mb-1">{{ filter_description }}</p>
+                    <p class="page-content-card__text">{{ members|length }} member{{ members|length|pluralize }} matched the current report filters.</p>
+                </div>
+            </div>
+            <div class="table-responsive report-compact-table-wrap">
+                <table class="table table-hover table-sm mb-0 membership-report-table report-compact-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Member</th>
+                            <th>Email</th>
+                            <th>Sector</th>
+                            <th>Submitted</th>
+                            <th>Approved</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member in members %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ member.get_full_name|default:member.username }}</div>
+                                <div class="small text-muted">@{{ member.username }}</div>
+                            </td>
+                            <td>{{ member.email|default:"No email" }}</td>
+                            <td>{{ member.membership_application.assigned_sector.name|default:"Unassigned" }}</td>
+                            <td>
+                                {% if member.membership_application and member.membership_application.submission_date %}
+                                {{ member.membership_application.submission_date|date:"M d, Y" }}
+                                {% else %}
+                                {{ member.date_joined|date:"M d, Y" }}
+                                {% endif %}
+                            </td>
+                            <td>{{ member.membership_approved_date|date:"M d, Y"|default:"-" }}</td>
+                            <td>
+                                {% if not member.is_active %}
+                                <span class="badge bg-secondary">Inactive</span>
+                                {% elif member.is_verified %}
+                                <span class="badge bg-success">Verified</span>
+                                {% elif member.membership_form_submitted %}
+                                <span class="badge bg-warning text-dark">Pending</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Not Submitted</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end proof-action-cell">
+                                <div class="proof-action-group">
+                                    {% if member.membership_application %}
+                                    <a
+                                        href="{% url 'review_application' member.membership_application.pk %}?next={{ request.get_full_path|urlencode }}"
+                                        class="btn btn-sm btn-outline-secondary"
+                                    >
+                                        View Details
+                                    </a>
+                                    {% endif %}
+                                    {% if member.membership_application and member.membership_application.available_land_proof_count or member.membership_application and member.membership_application.valid_id_exists %}
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-outline-primary js-proof-modal-trigger"
+                                        data-member-name="{{ member.get_full_name|default:member.username|escape }}"
+                                        data-member-username="{{ member.username|escape }}"
+                                        data-ownership-type="{{ member.membership_application.get_ownership_type_display|default:'Not specified'|escape }}"
+                                        data-sector-name="{{ member.membership_application.assigned_sector.name|default:'Unassigned'|escape }}"
+                                        data-proof-name="{{ member.membership_application.land_proof_filename|escape }}"
+                                        data-proof-url="{{ member.membership_application.available_land_proofs.0.safe_url|escape }}"
+                                        data-proof-notes="{{ member.membership_application.land_proof_notes|default:'No notes provided.'|escape }}"
+                                        data-proof-image="{% if member.membership_application.available_land_proofs.0.is_image %}true{% else %}false{% endif %}"
+                                        data-proof-missing="{% if member.membership_application.has_missing_land_proof_files %}true{% else %}false{% endif %}"
+                                        data-proof-fix-url="{% url 'reports:membership_proof_detail' member.membership_application.pk %}"
+                                        data-valid-id-name="{{ member.membership_application.valid_id_filename|escape }}"
+                                        data-valid-id-url="{{ member.membership_application.valid_id_url|escape }}"
+                                        data-valid-id-image="{% if member.membership_application.valid_id_is_image %}true{% else %}false{% endif %}"
+                                        data-valid-id-exists="{% if member.membership_application.valid_id_exists %}true{% else %}false{% endif %}"
+                                        data-proof-files='[{% for proof in member.membership_application.available_land_proofs %}{"name":"{{ proof.filename|escapejs }}","url":"{{ proof.safe_url|escapejs }}","is_image":{% if proof.is_image %}true{% else %}false{% endif %}}{% if not forloop.last %},{% endif %}{% endfor %}]'
+                                    >
+                                        View Proof{% if member.membership_application.available_land_proof_count > 1 or member.membership_application.valid_id_exists %}s{% endif %}
+                                    </button>
+                                    {% elif member.membership_application and member.membership_application.has_missing_land_proof_files %}
+                                    <a
+                                        href="{% url 'reports:membership_proof_detail' member.membership_application.pk %}"
+                                        class="btn btn-sm btn-outline-warning"
+                                    >
+                                        Fix Missing Proof
+                                    </a>
+                                    {% elif member.membership_application %}
+                                    <a
+                                        href="{% url 'reports:membership_proof_detail' member.membership_application.pk %}"
+                                        class="btn btn-sm btn-outline-secondary"
+                                    >
+                                        Upload Proof
+                                    </a>
+                                    {% else %}
+                                    <span class="text-muted small">No membership application</span>
+                                    {% endif %}
+                                    {% if request.user.is_superuser and member.is_active %}
+                                    <a
+                                        href="{% url 'deactivate_user' member.id %}?next={{ request.get_full_path|urlencode }}"
+                                        class="btn btn-sm btn-outline-warning"
+                                        data-delete-modal="true"
+                                        data-delete-action="Deactivate"
+                                        data-delete-title="Deactivate Member Account"
+                                        data-delete-name="{{ member.get_full_name|default:member.username|escape }}"
+                                        data-delete-confirm="Deactivate Account"
+                                        data-delete-cancel="Keep Account Active"
+                                        data-delete-requires-text-confirmation="true"
+                                        data-delete-confirmation-word="CONFIRM"
+                                        data-delete-note="Deactivating keeps the membership record and proof history, but the member will no longer be able to sign in."
+                                        data-delete-details="<strong>Member:</strong> {{ member.get_full_name|default:member.username|escape }}<br><strong>Username:</strong> {{ member.username|escape }}<br><strong>Sector:</strong> {{ member.membership_application.assigned_sector.name|default:'Unassigned'|escape }}"
+                                    >
+                                        Deactivate
+                                    </a>
+                                    {% elif request.user.is_superuser %}
+                                    <span class="text-muted small">Account inactive</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="report-empty text-center py-5">
+                                No members matched the current membership filters.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </section>
+
+    <section class="membership-print-sheet print-area" id="membership-print-report">
+        <div class="membership-print-document">
+            <div class="membership-print-brand">
+                <div class="membership-print-brand__left">
+                    <img src="{% static 'img/logo.png' %}" alt="BUFIA Logo" class="membership-print-brand__logo" onerror="this.style.display='none'">
+                    <div>
+                        <h2 class="membership-print-brand__title">BUFIA Membership Report</h2>
+                        <p class="membership-print-brand__sub">{{ printable.subtitle }}</p>
+                    </div>
+                </div>
+                <div class="membership-print-brand__meta">
+                    <div>Printed: {% now "F d, Y g:i A" %}</div>
+                    <div>Total Results: {{ printable.filtered_members_count }}</div>
+                    <div>Groups: {{ printable.group_count }}</div>
+                </div>
+            </div>
+
+            <table class="membership-print-summary">
+                <tbody>
+                    <tr>
+                        <th>Member Scope</th>
+                        <td>{{ printable.scope_label }}</td>
+                        <th>Filtered Members</th>
+                        <td>{{ printable.filtered_members_count }}</td>
+                    </tr>
+                    <tr>
+                        <th>Date Range</th>
+                        <td>{{ printable.date_range_label }}</td>
+                        <th>Active Members</th>
+                        <td>{{ printable.active_members_count }}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table class="membership-print-table">
+                <thead>
+                    <tr>
+                        <th class="col-idx">#</th>
+                        <th class="col-name">Member Name</th>
+                        <th class="col-sector">Sector</th>
+                        <th class="col-contact">Contact</th>
+                        <th class="col-location">Farm Location</th>
+                        <th class="col-size">Farm Size</th>
+                        <th class="col-status">Status</th>
+                        <th class="col-approved">Approved</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for member in members %}
+                    <tr>
+                        <td class="col-idx">{{ forloop.counter }}</td>
+                        <td class="col-name">
+                            {% if member.last_name or member.first_name %}
+                                {{ member.last_name }}{% if member.last_name and member.first_name %}, {% endif %}{{ member.first_name }}{% if member.membership_application.middle_name %} {{ member.membership_application.middle_name }}{% endif %}
+                            {% else %}
+                                {{ member.username }}
+                            {% endif %}
+                        </td>
+                        <td class="col-sector">{{ member.membership_application.assigned_sector.name|default:"Unassigned" }}</td>
+                        <td class="col-contact">{{ member.phone_number|default:"N/A" }}</td>
+                        <td class="col-location">
+                            {% if member.membership_application.bufia_farm_location %}
+                                {{ member.membership_application.bufia_farm_location }}
+                            {% elif member.membership_application.farm_location %}
+                                {{ member.membership_application.farm_location }}
+                            {% elif member.membership_application.barangay or member.membership_application.city %}
+                                {{ member.membership_application.barangay|default:"" }}{% if member.membership_application.barangay and member.membership_application.city %}, {% endif %}{{ member.membership_application.city|default:"" }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+                        <td class="col-size">{% if member.membership_application.current_farm_size %}{{ member.membership_application.current_farm_size|floatformat:2 }} ha{% else %}N/A{% endif %}</td>
+                        <td class="col-status">
+                            {% if not member.is_active %}
+                                Inactive
+                            {% elif member.is_verified %}
+                                Verified
+                            {% elif member.membership_form_submitted %}
+                                Pending
+                            {% else %}
+                                Not Submitted
+                            {% endif %}
+                        </td>
+                        <td class="col-approved">{{ member.membership_approved_date|date:"M d, Y"|default:"-" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-2">No members found for this view.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div class="proof-modal" id="membershipProofModal" aria-hidden="true" hidden>
+    <div class="proof-modal__shell">
+        <div class="proof-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="membershipProofModalTitle">
+            <div class="proof-modal__header">
+                <div>
+                    <span class="proof-modal__eyebrow"><i class="fas fa-file-shield"></i> Membership Report</span>
+                    <h2 class="proof-modal__title" id="membershipProofModalTitle">Membership Proof Review</h2>
+                    <p class="proof-modal__subtitle" id="membershipProofModalSubtitle">Inspect uploaded membership proof documents without leaving the report page.</p>
+                </div>
+                <button type="button" class="proof-modal__close" data-proof-modal-close aria-label="Close ownership proof modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="proof-modal__body">
+                <section class="proof-modal__panel proof-modal__details">
+                    <div class="proof-modal__panel-header">
+                        <h3 class="proof-modal__panel-title">Application Information</h3>
+                        <p class="proof-modal__panel-text">Quick details connected to the uploaded membership proof documents.</p>
+                    </div>
+                    <div class="proof-modal__panel-body">
+                        <div class="proof-modal__detail-list">
+                            <div class="proof-modal__detail-row">
+                                <div class="proof-modal__detail-label">Applicant</div>
+                                <div class="proof-modal__detail-value" id="proofModalMemberName">-</div>
+                            </div>
+                            <div class="proof-modal__detail-row">
+                                <div class="proof-modal__detail-label">Username</div>
+                                <div class="proof-modal__detail-value" id="proofModalMemberUsername">-</div>
+                            </div>
+                            <div class="proof-modal__detail-row">
+                                <div class="proof-modal__detail-label">Ownership Type</div>
+                                <div class="proof-modal__detail-value" id="proofModalOwnershipType">-</div>
+                            </div>
+                            <div class="proof-modal__detail-row">
+                                <div class="proof-modal__detail-label">Assigned Sector</div>
+                                <div class="proof-modal__detail-value" id="proofModalSectorName">-</div>
+                            </div>
+                            <div class="proof-modal__detail-row">
+                                <div class="proof-modal__detail-label">Uploaded File</div>
+                                <div class="proof-modal__detail-value" id="proofModalFileName">-</div>
+                            </div>
+                            <div class="proof-modal__detail-row">
+                                <div class="proof-modal__detail-label">Valid ID</div>
+                                <div class="proof-modal__detail-value" id="proofModalValidIdStatus">Not uploaded</div>
+                            </div>
+                        </div>
+                        <div class="proof-modal__file-list" id="proofModalFileList"></div>
+                        <div class="proof-modal__missing-alert" id="proofModalMissingAlert" hidden>
+                            One or more stored proof files could not be found on the server. Open the proof page to upload a replacement file.
+                        </div>
+                        <div class="proof-modal__note" id="proofModalNotes">No notes provided.</div>
+                        <div class="proof-modal__actions">
+                            <a href="#" class="btn btn-primary btn-sm proof-modal__action-btn" id="proofModalOpenFile" target="_blank" rel="noopener">
+                                <i class="fas fa-up-right-from-square me-2"></i>Open Full File
+                            </a>
+                            <a href="#" class="btn btn-outline-secondary btn-sm proof-modal__action-btn" id="proofModalFixLink">
+                                <i class="fas fa-pen-to-square me-2"></i>Change Proof
+                            </a>
+                        </div>
+                    </div>
+                </section>
+                <section class="proof-modal__panel">
+                    <div class="proof-modal__panel-header">
+                        <h3 class="proof-modal__panel-title">Document Preview</h3>
+                        <p class="proof-modal__panel-text">Preview land proofs and the uploaded valid ID directly inside the membership report.</p>
+                    </div>
+                    <div class="proof-modal__preview" id="proofModalPreview">
+                        <div class="proof-modal__preview-files" id="proofModalPreviewFiles"></div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function triggerMembershipReportPrintReport() {
+        document.body.classList.remove('print-scope');
+        window.print();
+    }
+
+    (function () {
+        const modal = document.getElementById('membershipProofModal');
+        if (!modal) {
+            return;
+        }
+
+        if (modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
+
+        const previewContainer = document.getElementById('proofModalPreview');
+        const memberNameEl = document.getElementById('proofModalMemberName');
+        const memberUsernameEl = document.getElementById('proofModalMemberUsername');
+        const ownershipTypeEl = document.getElementById('proofModalOwnershipType');
+        const sectorNameEl = document.getElementById('proofModalSectorName');
+        const fileNameEl = document.getElementById('proofModalFileName');
+        const validIdStatusEl = document.getElementById('proofModalValidIdStatus');
+        const fileListEl = document.getElementById('proofModalFileList');
+        const notesEl = document.getElementById('proofModalNotes');
+        const subtitleEl = document.getElementById('membershipProofModalSubtitle');
+        const openFileLink = document.getElementById('proofModalOpenFile');
+        const fixLink = document.getElementById('proofModalFixLink');
+        const missingAlert = document.getElementById('proofModalMissingAlert');
+        const previewFilesEl = document.getElementById('proofModalPreviewFiles');
+        let cleanupPreviewInteractions = null;
+        let currentProofFiles = [];
+        let currentMemberName = 'Membership applicant';
+
+        function closeModal() {
+            modal.classList.remove('is-open');
+            modal.setAttribute('aria-hidden', 'true');
+            modal.setAttribute('hidden', '');
+            document.body.classList.remove('proof-modal-open');
+            document.body.style.overflow = '';
+            if (cleanupPreviewInteractions) {
+                cleanupPreviewInteractions();
+                cleanupPreviewInteractions = null;
+            }
+        }
+
+        function buildImagePreview(url, altText) {
+            const wrapper = document.createElement('div');
+            const toolbar = document.createElement('div');
+            const actions = document.createElement('div');
+            const hint = document.createElement('div');
+            const stage = document.createElement('div');
+            const image = document.createElement('img');
+
+            wrapper.className = 'proof-modal__preview-zoomable';
+            toolbar.className = 'proof-modal__preview-toolbar';
+            actions.className = 'proof-modal__zoom-actions';
+            hint.className = 'proof-modal__zoom-hint';
+            stage.className = 'proof-modal__preview-stage';
+
+            image.src = url;
+            image.alt = altText;
+            image.className = 'proof-modal__preview-image';
+
+            const zoomInButton = document.createElement('button');
+            zoomInButton.type = 'button';
+            zoomInButton.className = 'btn btn-sm btn-outline-primary';
+            zoomInButton.innerHTML = '<i class="fas fa-magnifying-glass-plus me-2"></i>Zoom In';
+
+            const zoomOutButton = document.createElement('button');
+            zoomOutButton.type = 'button';
+            zoomOutButton.className = 'btn btn-sm btn-outline-secondary';
+            zoomOutButton.innerHTML = '<i class="fas fa-magnifying-glass-minus me-2"></i>Zoom Out';
+
+            const resetButton = document.createElement('button');
+            resetButton.type = 'button';
+            resetButton.className = 'btn btn-sm btn-outline-secondary';
+            resetButton.innerHTML = '<i class="fas fa-arrows-rotate me-2"></i>Reset';
+
+            hint.textContent = 'Click image to zoom. Use mouse wheel to zoom in or out.';
+
+            actions.appendChild(zoomInButton);
+            actions.appendChild(zoomOutButton);
+            actions.appendChild(resetButton);
+            toolbar.appendChild(actions);
+            toolbar.appendChild(hint);
+            stage.appendChild(image);
+            wrapper.appendChild(toolbar);
+            wrapper.appendChild(stage);
+
+            let scale = 1;
+            let isDragging = false;
+            let startX = 0;
+            let startY = 0;
+            let originScrollLeft = 0;
+            let originScrollTop = 0;
+
+            function applyScale() {
+                image.style.transform = 'scale(' + scale.toFixed(2) + ')';
+                stage.classList.toggle('is-zoomed', scale > 1.01);
+            }
+
+            function setScale(nextScale) {
+                scale = Math.min(4, Math.max(1, nextScale));
+                applyScale();
+                if (scale <= 1.01) {
+                    stage.scrollLeft = 0;
+                    stage.scrollTop = 0;
+                }
+            }
+
+            function zoomBy(delta) {
+                setScale(scale + delta);
+            }
+
+            function handleWheel(event) {
+                event.preventDefault();
+                zoomBy(event.deltaY < 0 ? 0.2 : -0.2);
+            }
+
+            function handlePointerDown(event) {
+                if (scale <= 1.01) {
+                    return;
+                }
+                isDragging = true;
+                startX = event.clientX;
+                startY = event.clientY;
+                originScrollLeft = stage.scrollLeft;
+                originScrollTop = stage.scrollTop;
+                stage.classList.add('is-dragging');
+            }
+
+            function handlePointerMove(event) {
+                if (!isDragging) {
+                    return;
+                }
+                stage.scrollLeft = originScrollLeft - (event.clientX - startX);
+                stage.scrollTop = originScrollTop - (event.clientY - startY);
+            }
+
+            function handlePointerUp() {
+                isDragging = false;
+                stage.classList.remove('is-dragging');
+            }
+
+            function handleImageClick() {
+                if (scale <= 1.01) {
+                    setScale(2);
+                } else {
+                    setScale(1);
+                }
+            }
+
+            zoomInButton.addEventListener('click', function () {
+                zoomBy(0.25);
+            });
+
+            zoomOutButton.addEventListener('click', function () {
+                zoomBy(-0.25);
+            });
+
+            resetButton.addEventListener('click', function () {
+                setScale(1);
+            });
+
+            stage.addEventListener('wheel', handleWheel, { passive: false });
+            stage.addEventListener('pointerdown', handlePointerDown);
+            stage.addEventListener('pointermove', handlePointerMove);
+            stage.addEventListener('pointerup', handlePointerUp);
+            stage.addEventListener('pointerleave', handlePointerUp);
+            image.addEventListener('click', handleImageClick);
+
+            cleanupPreviewInteractions = function () {
+                stage.removeEventListener('wheel', handleWheel);
+                stage.removeEventListener('pointerdown', handlePointerDown);
+                stage.removeEventListener('pointermove', handlePointerMove);
+                stage.removeEventListener('pointerup', handlePointerUp);
+                stage.removeEventListener('pointerleave', handlePointerUp);
+                image.removeEventListener('click', handleImageClick);
+            };
+
+            applyScale();
+            return wrapper;
+        }
+
+        function buildFilePreview(url, fileName) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'proof-modal__preview-placeholder';
+
+            const icon = document.createElement('i');
+            icon.className = 'fas fa-file-pdf fa-3x';
+
+            const title = document.createElement('div');
+            title.className = 'fw-bold';
+            title.textContent = fileName || 'Uploaded proof file';
+
+            const text = document.createElement('p');
+            text.className = 'mb-0';
+            text.textContent = 'Preview may depend on your browser. You can always open the full file in a new tab.';
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.className = 'btn btn-primary';
+            link.innerHTML = '<i class="fas fa-up-right-from-square me-2"></i>Open Full File';
+
+            wrapper.appendChild(icon);
+            wrapper.appendChild(title);
+            wrapper.appendChild(text);
+            wrapper.appendChild(link);
+            return wrapper;
+        }
+
+        function renderProofPreview(proofFile, index) {
+            const proofUrl = proofFile.url || '#';
+            const proofName = proofFile.name || 'Uploaded proof';
+            const isImage = Boolean(proofFile.is_image);
+            const proofLabel = proofFile.label || ('Proof ' + (index + 1));
+
+            fileNameEl.textContent = proofName;
+            openFileLink.href = proofUrl;
+            openFileLink.classList.toggle('disabled', !proofUrl || proofUrl === '#');
+            openFileLink.setAttribute('aria-disabled', (!proofUrl || proofUrl === '#') ? 'true' : 'false');
+
+            previewContainer.innerHTML = '';
+            if (cleanupPreviewInteractions) {
+                cleanupPreviewInteractions();
+                cleanupPreviewInteractions = null;
+            }
+
+            if (previewFilesEl) {
+                previewFilesEl.innerHTML = '';
+                currentProofFiles.forEach(function (file, fileIndex) {
+                    const chip = document.createElement('span');
+                    chip.className = 'proof-modal__preview-file-chip';
+                    chip.textContent = file.label || ('Proof ' + (fileIndex + 1));
+                    if (fileIndex === index) {
+                        chip.style.borderColor = '#0f766e';
+                        chip.style.background = '#ecfdf5';
+                        chip.style.color = '#0f766e';
+                    }
+                    previewFilesEl.appendChild(chip);
+                });
+                previewContainer.appendChild(previewFilesEl);
+            }
+
+            if (isImage) {
+                previewContainer.appendChild(buildImagePreview(proofUrl, currentMemberName + ' ' + proofLabel.toLowerCase()));
+            } else {
+                previewContainer.appendChild(buildFilePreview(proofUrl, proofName));
+            }
+        }
+
+        function renderProofList() {
+            fileListEl.innerHTML = '';
+            currentProofFiles.forEach(function (proofFile, index) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'proof-modal__file-button' + (index === 0 ? ' is-active' : '');
+
+                const textWrap = document.createElement('span');
+                textWrap.innerHTML = (proofFile.label || ('Proof ' + (index + 1))) + '<small>' + (proofFile.name || 'Uploaded proof') + '</small>';
+
+                const meta = document.createElement('span');
+                meta.textContent = proofFile.is_image ? 'Image' : 'File';
+
+                button.appendChild(textWrap);
+                button.appendChild(meta);
+                button.addEventListener('click', function () {
+                    fileListEl.querySelectorAll('.proof-modal__file-button').forEach(function (item) {
+                        item.classList.remove('is-active');
+                    });
+                    button.classList.add('is-active');
+                    renderProofPreview(proofFile, index);
+                });
+                fileListEl.appendChild(button);
+            });
+        }
+
+        function populateModal(trigger) {
+            const memberName = trigger.dataset.memberName || 'Membership applicant';
+            const memberUsername = trigger.dataset.memberUsername || '';
+            const ownershipType = trigger.dataset.ownershipType || 'Not specified';
+            const sectorName = trigger.dataset.sectorName || 'Unassigned';
+            const notes = trigger.dataset.proofNotes || 'No notes provided.';
+            const proofMissing = trigger.dataset.proofMissing === 'true';
+            const fixUrl = trigger.dataset.proofFixUrl || '#';
+            const validIdExists = trigger.dataset.validIdExists === 'true';
+            const validIdName = trigger.dataset.validIdName || 'Uploaded valid ID';
+            const validIdUrl = trigger.dataset.validIdUrl || '#';
+            const validIdIsImage = trigger.dataset.validIdImage === 'true';
+            let proofFiles = [];
+
+            try {
+                proofFiles = JSON.parse(trigger.dataset.proofFiles || '[]');
+            } catch (error) {
+                proofFiles = [];
+            }
+
+            proofFiles = proofFiles.map(function (proofFile, index) {
+                return Object.assign({}, proofFile, {
+                    label: proofFile.label || ('Proof ' + (index + 1)),
+                });
+            });
+
+            if (!proofFiles.length && trigger.dataset.proofUrl) {
+                proofFiles = [{
+                    label: 'Proof 1',
+                    name: trigger.dataset.proofName || 'Uploaded proof',
+                    url: trigger.dataset.proofUrl || '#',
+                    is_image: trigger.dataset.proofImage === 'true',
+                }];
+            }
+
+            if (validIdExists && validIdUrl && validIdUrl !== '#') {
+                proofFiles.push({
+                    label: 'National ID',
+                    name: validIdName,
+                    url: validIdUrl,
+                    is_image: validIdIsImage,
+                });
+            }
+
+            currentProofFiles = proofFiles;
+            currentMemberName = memberName;
+
+            memberNameEl.textContent = memberName;
+            memberUsernameEl.textContent = memberUsername ? '@' + memberUsername : 'N/A';
+            ownershipTypeEl.textContent = ownershipType;
+            sectorNameEl.textContent = sectorName;
+            validIdStatusEl.textContent = validIdExists ? validIdName : 'Not uploaded';
+            notesEl.textContent = notes;
+            subtitleEl.textContent = memberName + '\'s uploaded membership proof documents.';
+            missingAlert.hidden = !proofMissing;
+            fixLink.href = fixUrl ? (fixUrl + '?mode=replace') : '#';
+
+            renderProofList();
+            if (currentProofFiles.length) {
+                renderProofPreview(currentProofFiles[0], 0);
+            } else {
+                fileNameEl.textContent = 'Missing file';
+                openFileLink.href = '#';
+                openFileLink.classList.add('disabled');
+                openFileLink.setAttribute('aria-disabled', 'true');
+                previewContainer.innerHTML = '';
+                const placeholder = document.createElement('div');
+                placeholder.className = 'proof-modal__preview-placeholder';
+                placeholder.innerHTML = '<i class="fas fa-triangle-exclamation fa-3x"></i><div class="fw-bold">Stored proof file is missing</div><p class="mb-0">This proof record points to a file that is no longer available on the server. Use the change proof action to upload a replacement.</p>';
+                previewContainer.appendChild(placeholder);
+            }
+        }
+
+        document.querySelectorAll('.js-proof-modal-trigger').forEach(function (trigger) {
+            trigger.addEventListener('click', function () {
+                populateModal(trigger);
+                modal.removeAttribute('hidden');
+                modal.classList.add('is-open');
+                modal.setAttribute('aria-hidden', 'false');
+                modal.scrollTop = 0;
+                document.body.classList.add('proof-modal-open');
+                document.body.style.overflow = 'hidden';
+            });
+        });
+
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+
+        modal.querySelectorAll('[data-proof-modal-close]').forEach(function (button) {
+            button.addEventListener('click', closeModal);
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && modal.classList.contains('is-open')) {
+                closeModal();
+            }
+        });
+    }());
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.body.classList.remove('print-scope');
+        if ((new URLSearchParams(window.location.search)).get('print') === '1') {
+            window.print();
+        }
+    });
+
+    window.addEventListener('beforeprint', function () {
+        document.body.classList.remove('print-scope');
+    });
+</script>
+{% endblock %}

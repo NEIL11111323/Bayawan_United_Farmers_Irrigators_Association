@@ -1,0 +1,659 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Membership Application Slip - BUFIA{% endblock %}
+{% block body_class %}print-scope{% endblock %}
+
+{% block extra_css %}
+<style>
+.membership-slip-page {
+    max-width: 1020px;
+    margin: 0 auto;
+}
+
+.membership-slip-page,
+.membership-slip-page * {
+    box-sizing: border-box;
+}
+
+.membership-slip-page .page-header {
+    margin-bottom: 1.25rem;
+}
+
+.membership-slip-page .page-header .app-page__actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.slip-shell {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.slip-stack {
+    display: grid;
+    gap: 1rem;
+}
+
+.slip-copy {
+    border: 1px solid #1f2937;
+    background: #ffffff;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+}
+
+.slip-copy__inner {
+    padding: 1rem;
+}
+
+.slip-copy__topline {
+    padding: 0.45rem 0.8rem;
+    border-bottom: 1px solid #1f2937;
+    background: #f3f4f6;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #111827;
+}
+
+.slip-copy__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) 220px;
+    gap: 1rem;
+    align-items: start;
+    margin-bottom: 0.8rem;
+}
+
+.slip-copy__brand {
+    display: flex;
+    gap: 0.8rem;
+    align-items: flex-start;
+}
+
+.slip-copy__logo {
+    width: 58px;
+    height: 58px;
+    object-fit: contain;
+    border: 1px solid #9ca3af;
+    padding: 0.3rem;
+    flex-shrink: 0;
+}
+
+.slip-copy__org {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #111827;
+}
+
+.slip-copy__title {
+    margin: 0.2rem 0 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #111827;
+}
+
+.slip-copy__subtitle {
+    margin: 0.2rem 0 0;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: #4b5563;
+}
+
+.slip-copy__meta {
+    border: 1px solid #1f2937;
+}
+
+.slip-copy__meta table,
+.slip-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.slip-copy__meta th,
+.slip-copy__meta td,
+.slip-table th,
+.slip-table td {
+    border: 1px solid #1f2937;
+    padding: 0.42rem 0.5rem;
+    vertical-align: top;
+}
+
+.slip-copy__meta th,
+.slip-table th {
+    background: #f9fafb;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #374151;
+}
+
+.slip-copy__meta td,
+.slip-table td {
+    font-size: 0.86rem;
+    color: #111827;
+    line-height: 1.4;
+}
+
+.slip-note {
+    margin: 0 0 0.8rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid #1f2937;
+    background: #f9fafb;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: #111827;
+}
+
+.slip-section-title {
+    margin: 0.8rem 0 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #111827;
+}
+
+.slip-copy__footer {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 0.9rem;
+}
+
+.slip-sign-line {
+    min-height: 52px;
+    display: flex;
+    align-items: end;
+}
+
+.slip-sign-line__label {
+    width: 100%;
+    padding-top: 0.3rem;
+    border-top: 1px solid #111827;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #374151;
+}
+
+.slip-check {
+    font-family: monospace;
+    white-space: nowrap;
+    font-size: 0.86rem;
+}
+
+.print-only {
+    display: none !important;
+}
+
+.no-print {
+    display: block;
+}
+
+@media (max-width: 767.98px) {
+    .slip-copy__header,
+    .slip-copy__footer {
+        grid-template-columns: 1fr;
+    }
+
+    .slip-copy__brand {
+        flex-direction: column;
+    }
+}
+
+@media print {
+    @page {
+        size: letter portrait;
+        margin: 0.25in;
+    }
+
+    body {
+        background: #ffffff !important;
+    }
+
+    .no-print,
+    .page-header,
+    .alert,
+    .messages,
+    nav,
+    aside.sidebar,
+    footer,
+    .sidebar,
+    .topbar,
+    .navbar,
+    .main-header,
+    .app-sidebar,
+    .app-topbar {
+        display: none !important;
+    }
+
+    .print-only {
+        display: block !important;
+    }
+
+    .membership-slip-page,
+    .print-area,
+    .slip-shell {
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .membership-slip-page > :not(.print-area) {
+        display: none !important;
+    }
+
+    .print-area {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 100%;
+    }
+
+    .slip-stack {
+        gap: 0 !important;
+    }
+
+    .slip-copy {
+        box-shadow: none !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        margin: 0 !important;
+    }
+
+    .slip-copy__inner {
+        padding: 0.55rem;
+    }
+
+    .slip-copy__topline {
+        padding: 0.22rem 0.45rem;
+        font-size: 0.64rem;
+    }
+
+    .slip-copy__header {
+        grid-template-columns: minmax(0, 1fr) 190px;
+        gap: 0.5rem;
+        margin-bottom: 0.45rem;
+    }
+
+    .slip-copy__brand {
+        gap: 0.5rem;
+    }
+
+    .slip-copy__logo {
+        width: 38px;
+        height: 38px;
+        padding: 0.15rem;
+    }
+
+    .slip-copy__org {
+        font-size: 0.88rem;
+    }
+
+    .slip-copy__title {
+        margin-top: 0.08rem;
+        font-size: 0.72rem;
+    }
+
+    .slip-copy__subtitle {
+        margin-top: 0.08rem;
+        font-size: 0.68rem;
+        line-height: 1.28;
+    }
+
+    .slip-copy__meta th,
+    .slip-table th {
+        font-size: 0.61rem;
+    }
+
+    .slip-copy__meta td,
+    .slip-table td {
+        font-size: 0.72rem;
+        line-height: 1.22;
+    }
+
+    .slip-copy__meta th,
+    .slip-copy__meta td,
+    .slip-table th,
+    .slip-table td {
+        padding: 0.22rem 0.28rem;
+    }
+
+    .slip-note {
+        margin: 0 0 0.35rem;
+        padding: 0.28rem 0.35rem;
+        font-size: 0.68rem;
+        line-height: 1.28;
+    }
+
+    .slip-section-title {
+        margin: 0.35rem 0 0.14rem;
+        font-size: 0.64rem;
+    }
+
+    .slip-copy__footer {
+        gap: 0.45rem;
+        margin-top: 0.35rem;
+    }
+
+    .slip-sign-line {
+        min-height: 24px;
+    }
+
+    .slip-sign-line__label {
+        padding-top: 0.16rem;
+        font-size: 0.62rem;
+    }
+
+    .slip-copy:first-child {
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slip-copy--page-break {
+        break-before: page;
+        page-break-before: always;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system membership-slip-page">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <h1 class="app-page__title">Membership Application Slip</h1>
+            <p class="app-page__subtitle mb-0">Two-copy table slip for the applicant and BUFIA office checking.</p>
+        </div>
+        <div class="app-page__actions no-print">
+            <button class="btn btn-primary btn-sm" onclick="window.print();">
+                <i class="fas fa-print me-1"></i> Print Slip
+            </button>
+            <a href="{% url 'profile' %}" class="btn btn-outline-secondary btn-sm app-back-button">
+                <i class="fas fa-arrow-left me-1"></i> Back
+            </a>
+        </div>
+    </section>
+
+    {% if not membership %}
+    <div class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        No membership application was found. Please <a href="{% url 'submit_membership_form' %}">submit your application</a> first.
+    </div>
+    {% else %}
+    <div class="print-area">
+        <div class="slip-shell">
+            <div class="slip-stack">
+                <section class="slip-copy">
+                    <div class="slip-copy__topline">Applicant Copy</div>
+                    <div class="slip-copy__inner">
+                        <div class="print-only" style="margin-bottom: 0.4rem; font-size: 0.76rem; color: #4b5563;">
+                            Printed on {% now "F d, Y g:i A" %}
+                        </div>
+
+                        <div class="slip-copy__header">
+                            <div class="slip-copy__brand">
+                                <img src="{% static 'img/logo.png' %}" alt="BUFIA Logo" class="slip-copy__logo" onerror="this.style.display='none'">
+                                <div>
+                                    <h2 class="slip-copy__org">Bawayan United Farmers Irrigators Association Inc.</h2>
+                                    <p class="slip-copy__title">Membership Application Receiving Slip</p>
+                                    <p class="slip-copy__subtitle">Present this copy to the BUFIA admin when you come to the office for checking and payment reference.</p>
+                                </div>
+                            </div>
+                            <div class="slip-copy__meta">
+                                <table>
+                                    <tr>
+                                        <th>Ref. No.</th>
+                                        <td>{{ transaction_id|default:"Pending Reference" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Date Submitted</th>
+                                        <td>{{ membership.submission_date|date:"F d, Y"|default:"Not recorded" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Status</th>
+                                        <td>{{ membership.workflow_status_label }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Payment</th>
+                                        <td>{{ membership.get_payment_status_display|default:"Pending" }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="slip-note">
+                            <strong>Note:</strong> Bring this slip together with a valid ID and any supporting farm or land documents.
+                        </div>
+
+                        <div class="slip-section-title">Applicant Information</div>
+                        <table class="slip-table">
+                            <tr>
+                                <th style="width: 18%;">Full Name</th>
+                                <td style="width: 32%;">{{ user.last_name }}, {{ user.first_name }} {{ membership.middle_name|default:"" }}</td>
+                                <th style="width: 18%;">Contact Number</th>
+                                <td style="width: 32%;">{{ user.phone_number|default:"Not provided" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Email Address</th>
+                                <td>{{ user.email|default:"Not provided" }}</td>
+                                <th>Birth Date</th>
+                                <td>{% if membership.birth_date %}{{ membership.birth_date|date:"F d, Y" }}{% if membership.age %} ({{ membership.age }}){% endif %}{% else %}Not provided{% endif %}</td>
+                            </tr>
+                            <tr>
+                                <th>Gender</th>
+                                <td>{% if membership.gender %}{{ membership.get_gender_display }}{% else %}Not specified{% endif %}</td>
+                                <th>Civil Status</th>
+                                <td>{% if membership.civil_status %}{{ membership.get_civil_status_display }}{% else %}Not specified{% endif %}</td>
+                            </tr>
+                            <tr>
+                                <th>Address</th>
+                                <td colspan="3">
+                                    {% if membership.sitio %}{{ membership.sitio }}{% endif %}{% if membership.sitio and membership.barangay %}, {% endif %}
+                                    {% if membership.barangay %}{{ membership.barangay }}{% endif %}{% if membership.city %}, {{ membership.city }}{% endif %}{% if membership.province %}, {{ membership.province }}{% endif %}
+                                    {% if not membership.sitio and not membership.barangay and not membership.city and not membership.province %}Not provided{% endif %}
+                                </td>
+                            </tr>
+                        </table>
+
+                        <div class="slip-section-title">Farm and Payment Details</div>
+                        <table class="slip-table">
+                            <tr>
+                                <th style="width: 18%;">National ID No.</th>
+                                <td style="width: 32%;">{{ membership.national_id_number|default:"Not provided" }}</td>
+                                <th style="width: 18%;">RSBSA No.</th>
+                                <td style="width: 32%;">{{ membership.rcba_number|default:"To be assigned by BUFIA" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Farm Size</th>
+                                <td>{% if membership.current_farm_size %}{{ membership.current_farm_size }} hectare{{ membership.current_farm_size|pluralize }}{% else %}Not provided{% endif %}</td>
+                                <th>Ownership Type</th>
+                                <td>{% if membership.ownership_type %}{{ membership.get_ownership_type_display }}{% else %}Not specified{% endif %}</td>
+                            </tr>
+                            <tr>
+                                <th>Farm Location</th>
+                                <td>{{ membership.farm_location|default:"Not provided" }}</td>
+                                <th>BUFIA Location</th>
+                                <td>{{ membership.bufia_farm_location|default:"Not provided" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Membership Fee</th>
+                                <td>PHP 500.00</td>
+                                <th>Payment Method</th>
+                                <td>{{ membership.get_payment_method_display|default:"Not specified" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Payment Status</th>
+                                <td>{{ membership.get_payment_status_display|default:"Pending" }}</td>
+                                <th>Assigned Sector</th>
+                                <td>{% if membership.assigned_sector %}Sector {{ membership.assigned_sector.sector_number }}{% else %}Pending assignment{% endif %}</td>
+                            </tr>
+                        </table>
+
+                        <div class="slip-section-title">Applicant Reminder</div>
+                        <table class="slip-table">
+                            <tr>
+                                <th style="width: 12%;">1</th>
+                                <td>Present this slip to BUFIA staff for checking.</td>
+                            </tr>
+                            <tr>
+                                <th>2</th>
+                                <td>{% if membership.payment_method == 'online' %}Show your online payment confirmation together with this slip.{% else %}Use this slip as your reference when paying at the office.{% endif %}</td>
+                            </tr>
+                            <tr>
+                                <th>3</th>
+                                <td>Final approval is subject to document validation and survey checking.</td>
+                            </tr>
+                        </table>
+
+                        <div class="slip-copy__footer">
+                            <div class="slip-sign-line">
+                                <div class="slip-sign-line__label">Applicant Signature</div>
+                            </div>
+                            <div class="slip-sign-line">
+                                <div class="slip-sign-line__label">Receiving Staff</div>
+                            </div>
+                            <div class="slip-sign-line">
+                                <div class="slip-sign-line__label">Date Received</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="slip-copy slip-copy--page-break">
+                    <div class="slip-copy__topline">BUFIA Office Copy</div>
+                    <div class="slip-copy__inner">
+                        <div class="slip-copy__header">
+                            <div class="slip-copy__brand">
+                                <img src="{% static 'img/logo.png' %}" alt="BUFIA Logo" class="slip-copy__logo" onerror="this.style.display='none'">
+                                <div>
+                                    <h2 class="slip-copy__org">Bawayan United Farmers Irrigators Association Inc.</h2>
+                                    <p class="slip-copy__title">Membership Application Checking Slip</p>
+                                    <p class="slip-copy__subtitle">Office receiving and checking copy to be kept by BUFIA staff.</p>
+                                </div>
+                            </div>
+                            <div class="slip-copy__meta">
+                                <table>
+                                    <tr>
+                                        <th>Ref. No.</th>
+                                        <td>{{ transaction_id|default:"Pending Reference" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Applicant</th>
+                                        <td>{{ user.last_name }}, {{ user.first_name }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Payment Method</th>
+                                        <td>{{ membership.get_payment_method_display|default:"Not specified" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Date Printed</th>
+                                        <td>{% now "F d, Y" %}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="slip-section-title">Applicant Summary</div>
+                        <table class="slip-table">
+                            <tr>
+                                <th style="width: 18%;">Full Name</th>
+                                <td style="width: 32%;">{{ user.last_name }}, {{ user.first_name }} {{ membership.middle_name|default:"" }}</td>
+                                <th style="width: 18%;">Contact No.</th>
+                                <td style="width: 32%;">{{ user.phone_number|default:"Not provided" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Address</th>
+                                <td colspan="3">
+                                    {% if membership.sitio %}{{ membership.sitio }}{% endif %}{% if membership.sitio and membership.barangay %}, {% endif %}
+                                    {% if membership.barangay %}{{ membership.barangay }}{% endif %}{% if membership.city %}, {{ membership.city }}{% endif %}{% if membership.province %}, {{ membership.province }}{% endif %}
+                                    {% if not membership.sitio and not membership.barangay and not membership.city and not membership.province %}Not provided{% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Farm Info</th>
+                                <td>{{ membership.farm_location|default:"Not provided" }}</td>
+                                <th>Farm Size</th>
+                                <td>{% if membership.current_farm_size %}{{ membership.current_farm_size }} hectare{{ membership.current_farm_size|pluralize }}{% else %}Not provided{% endif %}</td>
+                            </tr>
+                            <tr>
+                                <th>Fee / Status</th>
+                                <td>PHP 500.00 / {{ membership.get_payment_status_display|default:"Pending" }}</td>
+                                <th>Application</th>
+                                <td>{{ membership.workflow_status_label }}</td>
+                            </tr>
+                        </table>
+
+                        <div class="slip-section-title">BUFIA Checking Table</div>
+                        <table class="slip-table">
+                            <tr>
+                                <th style="width: 10%;">Check</th>
+                                <th style="width: 58%;">Verification Item</th>
+                                <th style="width: 32%;">Remarks</th>
+                            </tr>
+                            <tr>
+                                <td class="slip-check">[ ]</td>
+                                <td>Applicant identity checked</td>
+                                <td>&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td class="slip-check">[ ]</td>
+                                <td>Membership fee received or proof verified</td>
+                                <td>&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td class="slip-check">[ ]</td>
+                                <td>Farm and land details complete</td>
+                                <td>&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td class="slip-check">[ ]</td>
+                                <td>Survey required / scheduled</td>
+                                <td>&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td class="slip-check">[ ]</td>
+                                <td>Ready for approval endorsement</td>
+                                <td>&nbsp;</td>
+                            </tr>
+                        </table>
+
+                        <div class="slip-section-title">Office Use</div>
+                        <table class="slip-table">
+                            <tr>
+                                <th style="width: 22%;">Receiving Result</th>
+                                <td colspan="3">Received / Pending Requirements / For Verification / For Survey / Returned to Applicant</td>
+                            </tr>
+                            <tr>
+                                <th>Admin Remarks</th>
+                                <td colspan="3">&nbsp;<br>&nbsp;<br>&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <th>Missing Requirements</th>
+                                <td colspan="3">&nbsp;<br>&nbsp;</td>
+                            </tr>
+                        </table>
+
+                        <div class="slip-copy__footer">
+                            <div class="slip-sign-line">
+                                <div class="slip-sign-line__label">Received By</div>
+                            </div>
+                            <div class="slip-sign-line">
+                                <div class="slip-sign-line__label">Checked By</div>
+                            </div>
+                            <div class="slip-sign-line">
+                                <div class="slip-sign-line__label">Date</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

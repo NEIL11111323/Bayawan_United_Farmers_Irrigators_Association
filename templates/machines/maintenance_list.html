@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load maintenance_filters %}
+
+{% block title %}Maintenance Records - BUFIA{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system">
+        <section class="page-header app-page__header d-flex flex-wrap align-items-center justify-content-between mb-3" style="padding-top: 5px;">
+        <h1 class="app-page__title mb-0 fs-5">Machine Maintenance Records</h1>
+        <div class="app-page__actions">
+            <a href="{% url 'machines:maintenance_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Create Maintenance
+            </a>
+        </div>
+    </section>
+
+    <section class="page-stat-grid">
+        <article class="page-stat-card page-stat-card--warning">
+            <div class="page-stat-card__icon"><i class="fas fa-wrench"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Active Maintenance</p>
+                <h2 class="page-stat-card__value">{{ active_maintenance|default:"0" }}</h2>
+                <p class="page-stat-card__meta">Scheduled and in-progress jobs</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--success">
+            <div class="page-stat-card__icon"><i class="fas fa-check-circle"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Completed</p>
+                <h2 class="page-stat-card__value">{{ completed_maintenance|default:"0" }}</h2>
+                <p class="page-stat-card__meta">Finished maintenance records</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--danger">
+            <div class="page-stat-card__icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Overdue</p>
+                <h2 class="page-stat-card__value">{{ overdue_maintenance|default:"0" }}</h2>
+                <p class="page-stat-card__meta">Items beyond their schedule</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--info">
+            <div class="page-stat-card__icon"><i class="fas fa-clipboard-list"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Total Records</p>
+                <h2 class="page-stat-card__value">{{ maintenance_records.count|default:"0" }}</h2>
+                <p class="page-stat-card__meta">Maintenance history in view</p>
+            </div>
+        </article>
+    </section>
+
+    <section class="page-filter-card page-filter-bar">
+        <div class="page-filter-card__header">
+            <div>
+                <h2 class="page-filter-card__title">Filter Maintenance Records</h2>
+                <p class="page-filter-card__text">Review maintenance by status, machine, type, and schedule window.</p>
+            </div>
+        </div>
+        <form method="get" class="row g-3">
+            <div class="col-lg-2 col-md-4">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for status_value, status_label in status_choices %}
+                    <option value="{{ status_value }}" {% if selected_status == status_value %}selected{% endif %}>{{ status_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-4">
+                <label class="form-label">Machine</label>
+                <select name="machine" class="form-select">
+                    <option value="">All Machines</option>
+                    {% for machine in machines %}
+                    <option value="{{ machine.id }}" {% if selected_machine == machine.id|stringformat:"i" %}selected{% endif %}>{{ machine.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-4">
+                <label class="form-label">Type</label>
+                <select name="type" class="form-select">
+                    <option value="">All Types</option>
+                    {% for type_value, type_label in maintenance_types %}
+                    <option value="{{ type_value }}" {% if selected_type == type_value %}selected{% endif %}>{{ type_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label class="form-label">From</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label class="form-label">To</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+            </div>
+            <div class="col-12">
+                <div class="page-filter-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter me-2"></i>Apply
+                    </button>
+                    <a href="{% url 'machines:maintenance_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-rotate-right me-2"></i>Reset
+                    </a>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    {% if orphaned_machines %}
+    <section class="page-panel">
+        <h2 class="page-panel__title">Machines Under Maintenance Without Active Records</h2>
+        <p class="page-panel__text">These machines are marked as under maintenance but do not have an active maintenance record attached.</p>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            {% for machine in orphaned_machines %}
+            <span class="badge bg-warning text-dark px-3 py-2">{{ machine.name }}</span>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if maintenance_records %}
+    <section class="page-table-card">
+        <div class="page-table-card__header px-4 pt-4">
+            <div>
+                <h2 class="page-table-card__title">Maintenance Activity</h2>
+                <p class="page-content-card__text">{{ maintenance_records.count }} record{{ maintenance_records.count|pluralize }} in the current result set.</p>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Machine</th>
+                            <th>Type</th>
+                            <th>Scheduled Date</th>
+                            <th>Completion Date</th>
+                            <th>Technician</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in maintenance_records %}
+                        <tr>
+                            <td><strong>{{ record.machine.name }}</strong></td>
+                            <td>{{ record.get_maintenance_type_display }}</td>
+                            <td>{{ record.start_date|date:"M d, Y" }}</td>
+                            <td>
+                                {% if record.status == 'completed' %}
+                                    {{ record.actual_completion_date|date:"M d, Y"|default:"N/A" }}
+                                {% else %}
+                                    {{ record.end_date|date:"M d, Y"|default:"Not set" }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.display_technician_name %}
+                                    {{ record.display_technician_name }}
+                                {% else %}
+                                    <span class="text-muted">Not Assigned</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.status == 'scheduled' %}
+                                    <span class="badge bg-info">Scheduled</span>
+                                {% elif record.status == 'in_progress' %}
+                                    <span class="badge bg-warning text-dark">In Progress</span>
+                                {% elif record.status == 'completed' %}
+                                    <span class="badge bg-success">Completed</span>
+                                {% elif record.status == 'cancelled' %}
+                                    <span class="badge bg-danger">Cancelled</span>
+                                {% endif %}
+                                {% if record.is_overdue and record.status != 'completed' %}
+                                    <span class="badge bg-danger ms-1">Overdue</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="page-table-actions d-flex flex-wrap gap-2">
+                                    <a href="{% url 'machines:maintenance_detail' record.id %}" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-eye me-1"></i>View
+                                    </a>
+                                    {% if record.status != 'completed' %}
+                                    <a href="{% url 'machines:maintenance_update' record.id %}" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-edit me-1"></i>Edit
+                                    </a>
+                                    {% if record.status == 'scheduled' %}
+                                    <form method="post" action="{% url 'machines:maintenance_start' record.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-warning">
+                                            <i class="fas fa-play me-1"></i>Start Maintenance
+                                        </button>
+                                    </form>
+                                    {% elif record.status == 'in_progress' %}
+                                    <a href="{% url 'machines:maintenance_complete' record.id %}" class="btn btn-sm btn-success">
+                                        <i class="fas fa-check me-1"></i>Finish Maintenance
+                                    </a>
+                                    {% endif %}
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+    {% else %}
+    <section class="page-content-card page-empty-card">
+        <i class="fas fa-tools"></i>
+        <h5>No Maintenance Records Found</h5>
+        <p class="text-muted mb-3">There are no maintenance records matching the selected filter criteria.</p>
+        <a href="{% url 'machines:maintenance_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>Create Maintenance
+        </a>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

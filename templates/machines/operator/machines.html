@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Available Machines - Operator Dashboard{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/admin-layout-fixes.css' %}" rel="stylesheet">
+<style>
+    .machine-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1.25rem;
+    }
+    
+    .machine-card {
+        background: white;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s;
+        border-left: 4px solid #e5e7eb;
+    }
+    
+    .machine-card:hover {
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+    }
+    
+    .machine-card.available { border-left-color: #10b981; }
+    .machine-card.maintenance { border-left-color: #f59e0b; }
+    .machine-card.rented { border-left-color: #ef4444; }
+    
+    .machine-image {
+        height: 160px;
+        background: #f3f4f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #9ca3af;
+        font-size: 2.5rem;
+    }
+    
+    .machine-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .machine-content {
+        padding: 1rem;
+    }
+    
+    .machine-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 0.25rem;
+    }
+    
+    .machine-type {
+        color: #6b7280;
+        font-size: 0.875rem;
+        margin-bottom: 1rem;
+        text-transform: capitalize;
+    }
+    
+    .machine-status {
+        display: inline-block;
+        padding: 0.2rem 0.6rem;
+        border-radius: 9999px;
+        font-size: 0.7rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        margin-bottom: 0.75rem;
+    }
+    
+    .status-available {
+        background: #d1fae5;
+        color: #065f46;
+    }
+    
+    .status-maintenance {
+        background: #fef3c7;
+        color: #92400e;
+    }
+    
+    .status-rented {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+    
+    .machine-description {
+        color: #6b7280;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        margin-bottom: 1rem;
+    }
+    
+    .machine-specs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .spec-item {
+        display: flex;
+        align-items: center;
+        color: #6b7280;
+        font-size: 0.875rem;
+    }
+    
+    .spec-item i {
+        margin-right: 0.5rem;
+        width: 16px;
+        color: #9ca3af;
+    }
+    
+    .machine-footer {
+        padding-top: 1rem;
+        border-top: 1px solid #f3f4f6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .rental-fee {
+        font-weight: 600;
+        color: #1f2937;
+    }
+    
+    @media (max-width: 768px) {
+        .machine-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .machine-specs {
+            grid-template-columns: 1fr;
+        }
+        
+        .machine-footer {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system">
+    <!-- Header -->
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas fa-tractor"></i> BUFIA Fleet</span>
+            <h1 class="app-page__title">Available Machines</h1>
+            <p class="app-page__subtitle mb-0">View all machines in the BUFIA fleet</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'machines:operator_main_dashboard' %}" class="btn btn-outline-secondary app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>Back
+            </a>
+        </div>
+    </section>
+
+    <!-- Filter Tabs -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="?status=all" class="btn {% if not request.GET.status or request.GET.status == 'all' %}btn-primary{% else %}btn-outline-secondary bg-white shadow-sm{% endif %}">
+            All Machines
+        </a>
+        <a href="?status=available" class="btn {% if request.GET.status == 'available' %}btn-primary{% else %}btn-outline-secondary bg-white shadow-sm{% endif %}">
+            Available
+        </a>
+        <a href="?status=maintenance" class="btn {% if request.GET.status == 'maintenance' %}btn-primary{% else %}btn-outline-secondary bg-white shadow-sm{% endif %}">
+            Under Maintenance
+        </a>
+        <a href="?status=rented" class="btn {% if request.GET.status == 'rented' %}btn-primary{% else %}btn-outline-secondary bg-white shadow-sm{% endif %}">
+            In Use
+        </a>
+    </div>
+
+    <!-- Machines Grid -->
+    <div class="machine-grid">
+        {% for machine in machines %}
+        <div class="machine-card {{ machine.status }}">
+            <div class="machine-image">
+                {% if machine.images.first %}
+                <img src="{{ machine.images.first.image.url }}" alt="{{ machine.name }}">
+                {% else %}
+                <i class="fas fa-tractor"></i>
+                {% endif %}
+            </div>
+            
+            <div class="machine-content">
+                <h3 class="machine-title">{{ machine.name }}</h3>
+                <p class="machine-type">{{ machine.get_machine_type_display }}</p>
+                
+                <span class="machine-status status-{{ machine.status }}">
+                    {% if machine.status == 'available' %}
+                        Available
+                    {% elif machine.status == 'maintenance' %}
+                        Under Maintenance
+                    {% else %}
+                        In Use
+                    {% endif %}
+                </span>
+                
+                <p class="machine-description">
+                    {{ machine.description|truncatewords:20 }}
+                </p>
+                
+                <div class="machine-specs">
+                    <div class="spec-item">
+                        <i class="fas fa-cog"></i>
+                        <span>{{ machine.get_machine_type_display }}</span>
+                    </div>
+                    <div class="spec-item">
+                        <i class="fas fa-calendar"></i>
+                        <span>Added {{ machine.created_at|date:"M Y" }}</span>
+                    </div>
+                    {% if machine.rental_fee_per_day %}
+                    <div class="spec-item">
+                        <i class="fas fa-money-bill"></i>
+                        <span>₱{{ machine.rental_fee_per_day }}/day</span>
+                    </div>
+                    {% endif %}
+                    <div class="spec-item">
+                        <i class="fas fa-info-circle"></i>
+                        <span>
+                            {% if machine.status == 'available' %}
+                                Ready for use
+                            {% elif machine.status == 'maintenance' %}
+                                Being serviced
+                            {% else %}
+                                Currently rented
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="machine-footer">
+                    <div class="rental-fee">
+                        {% if machine.rental_fee_per_day %}
+                        ₱{{ machine.rental_fee_per_day }} per day
+                        {% else %}
+                        Contact admin for pricing
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <section class="page-content-card page-empty-card" style="grid-column: 1 / -1;">
+            <i class="fas fa-tractor"></i>
+            <h5>No Machines Found</h5>
+            <p class="text-muted mb-3">
+                {% if request.GET.status and request.GET.status != 'all' %}
+                    No machines with status "{{ request.GET.status }}".
+                {% else %}
+                    No machines are currently available in the system.
+                {% endif %}
+            </p>
+            {% if request.GET.status and request.GET.status != 'all' %}
+            <a href="{% url 'machines:operator_machines' %}" class="btn btn-primary">
+                <i class="fas fa-refresh me-2"></i>Show All Machines
+            </a>
+            {% endif %}
+        </section>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

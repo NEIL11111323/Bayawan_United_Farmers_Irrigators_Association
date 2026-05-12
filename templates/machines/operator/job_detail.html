@@ -1,0 +1,414 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Job Details - {{ rental.machine.name }}{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/admin-layout-fixes.css' %}" rel="stylesheet">
+<link href="{% static 'css/pages/operator-job-detail.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system operator-job-detail-page">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas fa-briefcase"></i> Operator Workflow</span>
+            <h1 class="app-page__title mb-0">{{ rental.machine.name }}</h1>
+            <p class="app-page__subtitle">Job for {{ rental.customer_display_name }}{% if rental.field_location %} at {{ rental.field_location }}{% endif %}.</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'machines:operator_all_jobs' %}" class="btn btn-outline-secondary app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>Back
+            </a>
+        </div>
+    </section>
+
+    <section class="page-stat-grid">
+        <article class="page-stat-card page-stat-card--primary">
+            <div class="page-stat-card__icon"><i class="fas fa-flag"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Workflow Status</p>
+                <h2 class="page-stat-card__value">{{ rental.get_status_display }}</h2>
+                <p class="page-stat-card__meta">
+                    {% if rental.status == 'approved' and rental.operator_status == 'assigned' %}
+                    Waiting for operator acceptance
+                    {% elif rental.workflow_state == 'in_progress' %}
+                    Work is currently active
+                    {% elif rental.status == 'completed' %}
+                    Operator work is finished
+                    {% else %}
+                    Current rental workflow state
+                    {% endif %}
+                </p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--info">
+            <div class="page-stat-card__icon"><i class="fas fa-calendar"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Scheduled Date</p>
+                <h2 class="page-stat-card__value">{{ rental.start_date|date:"M d" }}</h2>
+                <p class="page-stat-card__meta">{{ rental.start_date|date:"Y" }}</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--warning">
+            <div class="page-stat-card__icon"><i class="fas fa-money-bill-wave"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Payment Type</p>
+                <h2 class="page-stat-card__value">{{ rental.get_payment_type_display }}</h2>
+                <p class="page-stat-card__meta">{{ rental.get_payment_status_display }}</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--success">
+            <div class="page-stat-card__icon"><i class="fas fa-bolt"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Next Action</p>
+                <h2 class="page-stat-card__value">
+                    {% if can_accept %}
+                    Accept
+                    {% elif can_report_harvest %}
+                    Harvest
+                    {% elif can_complete %}
+                    Complete
+                    {% elif rental.status == 'completed' %}
+                    Review
+                    {% else %}
+                    Wait
+                    {% endif %}
+                </h2>
+                <p class="page-stat-card__meta">Current operator step</p>
+            </div>
+        </article>
+    </section>
+
+    <section class="operator-detail-layout">
+        <div class="operator-detail-main">
+            <section class="page-content-card">
+                <div class="page-content-card__header">
+                    <div>
+                        <h2 class="page-content-card__title">Job Information</h2>
+                        <p class="page-content-card__text">Core assignment details for this operator job.</p>
+                    </div>
+                    <span class="operator-status-pill status-{{ rental.status }}">
+                        {% if rental.status == 'approved' and rental.operator_status == 'assigned' %}
+                            Awaiting Acceptance
+                        {% elif rental.workflow_state == 'in_progress' %}
+                            Ongoing{% if rental.operator_status %} - {{ rental.get_operator_status_display }}{% endif %}
+                        {% elif rental.status == 'completed' %}
+                            Completed
+                        {% else %}
+                            {{ rental.get_status_display }}
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="operator-meta-grid">
+                    <div class="operator-meta-card">
+                        <i class="fas fa-tractor"></i>
+                        <div>
+                            <strong>Machine</strong>
+                            <span>{{ rental.machine.name }}</span>
+                        </div>
+                    </div>
+                    <div class="operator-meta-card">
+                        <i class="fas fa-user"></i>
+                        <div>
+                            <strong>Farmer</strong>
+                            <span>{{ rental.customer_display_name }}</span>
+                        </div>
+                    </div>
+                    <div class="operator-meta-card">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <div>
+                            <strong>Location</strong>
+                            <span>{{ rental.field_location|default:"Not specified" }}</span>
+                        </div>
+                    </div>
+                    <div class="operator-meta-card">
+                        <i class="fas fa-calendar"></i>
+                        <div>
+                            <strong>Scheduled Date</strong>
+                            <span>{{ rental.start_date|date:"M d, Y" }}</span>
+                        </div>
+                    </div>
+                    <div class="operator-meta-card">
+                        <i class="fas fa-credit-card"></i>
+                        <div>
+                            <strong>Payment Type</strong>
+                            <span>{{ rental.get_payment_type_display }}</span>
+                        </div>
+                    </div>
+                    <div class="operator-meta-card">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Payment Status</strong>
+                            <span>{{ rental.get_payment_status_display }}</span>
+                        </div>
+                    </div>
+                    {% if rental.area %}
+                    <div class="operator-meta-card">
+                        <i class="fas fa-expand-arrows-alt"></i>
+                        <div>
+                            <strong>Area</strong>
+                            <span>{{ rental.area }} hectares</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="operator-meta-card">
+                        <i class="fas fa-clock"></i>
+                        <div>
+                            <strong>Created</strong>
+                            <span>{{ rental.created_at|date:"M d, Y h:i A" }}</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {% if rental.workflow_state == 'in_progress' %}
+            <section class="page-content-card">
+                <div class="page-content-card__header">
+                    <div>
+                        <h2 class="page-content-card__title">Job Progress</h2>
+                        <p class="page-content-card__text">Update the operator progress and keep a clear status trail.</p>
+                    </div>
+                </div>
+                <div class="operator-meta-grid">
+                    {% if rental.actual_handover_date %}
+                    <div class="operator-meta-card">
+                        <i class="fas fa-play"></i>
+                        <div>
+                            <strong>Started</strong>
+                            <span>{{ rental.actual_handover_date|date:"M d, Y h:i A" }}</span>
+                        </div>
+                    </div>
+                    <div class="operator-meta-card">
+                        <i class="fas fa-stopwatch"></i>
+                        <div>
+                            <strong>Duration</strong>
+                            <span class="operator-duration" id="duration" data-start="{{ rental.actual_handover_date|date:'c' }}">Calculating...</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if rental.operator_status %}
+                    <div class="operator-meta-card">
+                        <i class="fas fa-route"></i>
+                        <div>
+                            <strong>Current Status</strong>
+                            <span>{{ rental.get_operator_status_display }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+            </section>
+            {% endif %}
+
+            {% if rental.payment_type == 'in_kind' %}
+            <section class="page-content-card">
+                <div class="page-content-card__header">
+                    <div>
+                        <h2 class="page-content-card__title">Harvest Information</h2>
+                        <p class="page-content-card__text">Track the reported harvest and the computed share split.</p>
+                    </div>
+                </div>
+                {% if rental.total_harvest_sacks %}
+                <div class="operator-harvest-grid">
+                    <div class="operator-harvest-card">
+                        <strong>Total Harvest</strong>
+                        <span>{{ rental.total_harvest_sacks }} sacks</span>
+                    </div>
+                    <div class="operator-harvest-card">
+                        <strong>BUFIA Share</strong>
+                        <span>{{ rental.organization_share_required|default:0 }} sacks</span>
+                    </div>
+                    <div class="operator-harvest-card">
+                        <strong>Member Share</strong>
+                        <span>{{ rental.member_share|default:0 }} sacks</span>
+                    </div>
+                </div>
+                {% if rental.operator_reported_at %}
+                <p class="page-content-card__text mt-3 mb-0">Reported on {{ rental.operator_reported_at|date:"M d, Y h:i A" }}</p>
+                {% endif %}
+                {% else %}
+                <div class="operator-note-card">
+                    <strong>Harvest Pending</strong>
+                    Harvest has not been reported yet. Finish the field work, then submit the harvest amount.
+                </div>
+                {% endif %}
+
+                {% if harvest_reports %}
+                <div class="page-summary-list mt-3">
+                    {% for report in harvest_reports %}
+                    <div class="page-summary-list__item">
+                        <span>{{ report.total_rice_sacks_harvested }} sacks</span>
+                        <strong>{{ report.report_timestamp|date:"M d, Y h:i A" }}</strong>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </section>
+            {% endif %}
+
+            {% if rental.purpose %}
+            <section class="page-content-card">
+                <div class="page-content-card__header">
+                    <div>
+                        <h2 class="page-content-card__title">Purpose</h2>
+                        <p class="page-content-card__text">The member’s stated reason for this rental.</p>
+                    </div>
+                </div>
+                <p class="mb-0">{{ rental.purpose }}</p>
+            </section>
+            {% endif %}
+        </div>
+
+        <aside class="operator-detail-side">
+            <section class="page-content-card">
+                <div class="page-content-card__header">
+                    <div>
+                        <h2 class="page-content-card__title">Available Actions</h2>
+                        <p class="page-content-card__text">Only the major operator actions are shown here.</p>
+                    </div>
+                </div>
+                <div class="operator-action-stack">
+                    {% if can_accept %}
+                    <form method="post" action="{% url 'machines:operator_accept_job' rental.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-handshake me-2"></i>Accept Task
+                        </button>
+                    </form>
+                    {% elif is_active_job or rental.operator_status == 'completed' %}
+                    <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">
+                        <i class="fas fa-check-circle me-2"></i>Task Accepted
+                    </button>
+                    {% endif %}
+
+                    {% if can_complete %}
+                    <form method="post" action="{% url 'machines:operator_complete_job' rental.id %}" id="completeJobForm">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="diesel_cost" class="form-label">
+                                <i class="fas fa-peso-sign me-2"></i>Diesel Cost (PHP)
+                            </label>
+                            <input 
+                                type="number" 
+                                class="form-control" 
+                                id="diesel_cost" 
+                                name="diesel_cost" 
+                                step="0.01" 
+                                min="0" 
+                                placeholder="e.g., 1500.00"
+                                required
+                            >
+                            <small class="form-text text-muted">Enter the total cost of diesel used for this job</small>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-check me-2"></i>Complete Job
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    {% if can_report_harvest %}
+                    <a href="{% url 'machines:operator_report_harvest' rental.id %}" class="btn btn-warning">
+                        <i class="fas fa-wheat-awn me-2"></i>Report Harvest
+                    </a>
+                    {% endif %}
+
+                    {% if rental.status == 'approved' and rental.operator_status == 'assigned' %}
+                        {% if has_ongoing %}
+                        <div class="operator-note-card">
+                            <strong>Job Locked</strong>
+                            You already have another ongoing job. Complete it first before accepting this one.
+                        </div>
+                        {% elif rental.payment_type != 'in_kind' and rental.payment_status != 'paid' and not rental.payment_verified %}
+                        <div class="operator-note-card">
+                            <strong>Waiting For Payment</strong>
+                            Payment must be confirmed before the operator can accept this task.
+                        </div>
+                        {% endif %}
+                    {% endif %}
+
+                    {% if rental.status == 'completed' %}
+                    <div class="operator-note-card">
+                        <strong>Job Completed</strong>
+                        This job has been completed and is now part of the operator job history.
+                        {% if rental.actual_completion_time %}
+                        <div class="mt-2">Completed on {{ rental.actual_completion_time|date:"M d, Y h:i A" }}</div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="page-content-card">
+                <div class="page-content-card__header">
+                    <div>
+                        <h2 class="page-content-card__title">Workflow Timeline</h2>
+                        <p class="page-content-card__text">Quick progress checkpoints for this assignment.</p>
+                    </div>
+                </div>
+                <div class="operator-timeline">
+                    <div class="operator-timeline__item is-done">
+                        <p class="operator-timeline__title">Job Created</p>
+                        <p class="operator-timeline__meta">{{ rental.created_at|date:"M d, Y h:i A" }}</p>
+                    </div>
+                    <div class="operator-timeline__item {% if rental.actual_handover_date or rental.workflow_state == 'in_progress' or rental.status == 'completed' %}is-done{% endif %}">
+                        <p class="operator-timeline__title">Operator Accepted</p>
+                        <p class="operator-timeline__meta">
+                            {% if rental.actual_handover_date %}
+                            {{ rental.actual_handover_date|date:"M d, Y h:i A" }}
+                            {% else %}
+                            Waiting for operator acceptance
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% if rental.payment_type == 'in_kind' %}
+                    <div class="operator-timeline__item {% if rental.total_harvest_sacks %}is-done{% endif %}">
+                        <p class="operator-timeline__title">Harvest Reported</p>
+                        <p class="operator-timeline__meta">
+                            {% if rental.operator_reported_at %}
+                            {{ rental.operator_reported_at|date:"M d, Y h:i A" }}
+                            {% else %}
+                            Waiting for harvest report
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% endif %}
+                    <div class="operator-timeline__item {% if rental.actual_completion_time or rental.status == 'completed' %}is-done{% endif %}">
+                        <p class="operator-timeline__title">Job Completed</p>
+                        <p class="operator-timeline__meta">
+                            {% if rental.actual_completion_time %}
+                            {{ rental.actual_completion_time|date:"M d, Y h:i A" }}
+                            {% else %}
+                            Waiting for completion
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </aside>
+    </section>
+</div>
+
+<script>
+{% if rental.workflow_state == 'in_progress' and rental.actual_handover_date %}
+function updateDuration() {
+    const startTime = new Date('{{ rental.actual_handover_date|date:"c" }}');
+    const now = new Date();
+    const diff = now - startTime;
+
+    const hours = Math.floor(diff / 3600000);
+    const minutes = Math.floor((diff % 3600000) / 60000);
+
+    const durationElement = document.getElementById('duration');
+    if (durationElement) {
+        durationElement.textContent = `${hours}h ${minutes}m`;
+    }
+}
+
+updateDuration();
+setInterval(updateDuration, 60000);
+{% endif %}
+
+setTimeout(() => window.location.reload(), 120000);
+</script>
+{% endblock %}

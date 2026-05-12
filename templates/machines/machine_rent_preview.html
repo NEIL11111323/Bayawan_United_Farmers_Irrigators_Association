@@ -1,0 +1,398 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Machine Rental Preview - BUFIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rent-preview-shell {
+        width: min(1020px, 100%);
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+    }
+
+    .rent-preview-hero,
+    .rent-preview-card {
+        background: #ffffff;
+        border: 1px solid #dbe7df;
+        border-radius: 20px;
+        box-shadow: 0 14px 34px rgba(15, 23, 42, 0.055);
+        overflow: hidden;
+    }
+
+    .rent-preview-hero {
+        padding: 1.05rem 1.15rem;
+        background:
+            radial-gradient(circle at top right, rgba(4, 120, 87, 0.12), transparent 28%),
+            linear-gradient(180deg, #ffffff 0%, #f8fffb 100%);
+    }
+
+    .rent-preview-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.42rem;
+        color: #047857;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+    }
+
+    .rent-preview-title {
+        margin: 0;
+        color: #0f172a;
+        font-size: 1.35rem;
+        font-weight: 900;
+        line-height: 1.15;
+    }
+
+    .rent-preview-text {
+        margin: 0.35rem 0 0;
+        max-width: 62ch;
+        color: #64748b;
+        font-size: 0.9rem;
+    }
+
+    .rent-preview-card__body {
+        padding: 1rem;
+    }
+
+    .rent-preview-layout {
+        display: grid;
+        grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    .rent-preview-media {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .rent-preview-image {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        display: block;
+        object-fit: cover;
+        object-position: center;
+        border-radius: 16px;
+        background: #eff6f1;
+        border: 1px solid #dce9e0;
+    }
+
+    .rent-preview-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
+    .rent-preview-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 0.7rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.72rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .rent-preview-badge--success {
+        background: #ecfdf5;
+        border-color: #bbf7d0;
+        color: #047857;
+    }
+
+    .rent-preview-badge--warning {
+        background: #fff7ed;
+        border-color: #fed7aa;
+        color: #c2410c;
+    }
+
+    .rent-preview-badge--danger {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #b91c1c;
+    }
+
+    .rent-preview-badge--type {
+        background: #f8fafc;
+        border-color: #dbe4ea;
+        color: #475569;
+    }
+
+    .rent-preview-content {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+    }
+
+    .rent-preview-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.8rem;
+        flex-wrap: wrap;
+    }
+
+    .rent-preview-machine {
+        margin: 0;
+        color: #0f172a;
+        font-size: 1.15rem;
+        font-weight: 900;
+        line-height: 1.15;
+    }
+
+    .rent-preview-subtitle {
+        margin: 0.24rem 0 0;
+        color: #64748b;
+        font-size: 0.88rem;
+        font-weight: 600;
+    }
+
+    .rent-preview-price {
+        padding: 0.85rem 0.95rem;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #fff6df 0%, #fffdf7 100%);
+        border: 1px solid #efd49f;
+    }
+
+    .rent-preview-price__label {
+        display: block;
+        margin-bottom: 0.2rem;
+        color: #8a5a00;
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .rent-preview-price__value {
+        display: block;
+        color: #0b6b50;
+        font-size: 1.2rem;
+        font-weight: 900;
+        line-height: 1.15;
+    }
+
+    .rent-preview-price__meta {
+        display: block;
+        margin-top: 0.28rem;
+        color: #5f6f65;
+        font-size: 0.8rem;
+    }
+
+    .rent-preview-section {
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #e1ebe4;
+        border-radius: 16px;
+        background: #f9fcfa;
+    }
+
+    .rent-preview-section__title {
+        margin: 0 0 0.45rem;
+        color: #163020;
+        font-size: 0.9rem;
+        font-weight: 800;
+    }
+
+    .rent-preview-section__text {
+        margin: 0;
+        color: #475569;
+        font-size: 0.88rem;
+        line-height: 1.58;
+        overflow-wrap: anywhere;
+    }
+
+    .rent-preview-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.7rem;
+    }
+
+    .rent-preview-tile {
+        padding: 0.8rem 0.9rem;
+        background: #ffffff;
+        border: 1px solid #dbe7df;
+        border-radius: 14px;
+    }
+
+    .rent-preview-tile__label {
+        display: block;
+        margin-bottom: 0.28rem;
+        color: #64748b;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .rent-preview-tile__value {
+        color: #0f172a;
+        font-size: 0.86rem;
+        font-weight: 700;
+        line-height: 1.42;
+    }
+
+    .rent-preview-note {
+        padding: 0.85rem 0.95rem;
+        background: #ecfdf5;
+        border: 1px solid #b7e4c7;
+        border-radius: 16px;
+        color: #166534;
+        font-size: 0.86rem;
+        line-height: 1.55;
+    }
+
+    .rent-preview-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+        margin-top: 0.15rem;
+    }
+
+    .rent-preview-actions .btn {
+        min-height: 40px;
+        border-radius: 999px;
+        padding-inline: 0.95rem;
+        font-weight: 700;
+        font-size: 0.9rem;
+    }
+
+    @media (max-width: 900px) {
+        .rent-preview-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .rent-preview-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .rent-preview-actions {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system">
+    <div class="rent-preview-shell">
+        <section class="rent-preview-hero">
+            <span class="rent-preview-eyebrow"><i class="fas fa-handshake"></i>Rental Confirmation Step</span>
+            <h1 class="rent-preview-title">Review Machine Before Renting</h1>
+            <p class="rent-preview-text">Check the important machine information first. When everything looks right, use <strong>Confirm Rent</strong> to continue to the rental request page.</p>
+        </section>
+
+        <section class="rent-preview-card">
+            <div class="rent-preview-card__body">
+                <div class="rent-preview-layout">
+                    <div class="rent-preview-media">
+                        {% if machine.get_display_image_url %}
+                            <img
+                                src="{{ machine.get_display_image_url }}"
+                                alt="{{ machine.name }}"
+                                class="rent-preview-image"
+                                loading="lazy"
+                                onerror="this.onerror=null;this.src='{% static 'images/machine_placeholder.svg' %}';"
+                            >
+                        {% else %}
+                            <img src="{% static 'images/machine_placeholder.svg' %}" alt="{{ machine.name }}" class="rent-preview-image">
+                        {% endif %}
+
+                        <div class="rent-preview-badges">
+                            <span class="rent-preview-badge rent-preview-badge--{{ status_tone }}">{{ status_label }}</span>
+                            <span class="rent-preview-badge rent-preview-badge--type">{{ machine.get_machine_type_display }}</span>
+                            {% if machine.rental_price_type == 'in_kind' %}
+                                <span class="rent-preview-badge rent-preview-badge--warning">Non-cash payment</span>
+                            {% else %}
+                                <span class="rent-preview-badge rent-preview-badge--success">Cash / Gcash / over-the-counter</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="rent-preview-content">
+                        <div class="rent-preview-heading">
+                            <div>
+                                <h2 class="rent-preview-machine">{{ machine.name }}</h2>
+                                <p class="rent-preview-subtitle">Important machine details before you proceed to scheduling and payment selection.</p>
+                            </div>
+                        </div>
+
+                        <div class="rent-preview-price">
+                            <span class="rent-preview-price__label">Pricing</span>
+                            <span class="rent-preview-price__value">{{ machine.get_rate_display }}</span>
+                            <span class="rent-preview-price__meta">
+                                {% if machine.rental_price_type == 'in_kind' %}
+                                    Settlement is recorded after harvest based on the machine’s share ratio.
+                                {% else %}
+                                    Final rental amount will be confirmed on the rental request page based on your recorded details.
+                                {% endif %}
+                            </span>
+                        </div>
+
+                        <div class="rent-preview-section">
+                            <h3 class="rent-preview-section__title">Machine Description</h3>
+                            <p class="rent-preview-section__text">{{ machine.description|default:"No description available for this machine." }}</p>
+                        </div>
+
+                        <div class="rent-preview-grid">
+                            <div class="rent-preview-tile">
+                                <span class="rent-preview-tile__label">Machine Type</span>
+                                <div class="rent-preview-tile__value">{{ machine.get_machine_type_display }}</div>
+                            </div>
+                            <div class="rent-preview-tile">
+                                <span class="rent-preview-tile__label">Current Status</span>
+                                <div class="rent-preview-tile__value">{{ status_label }}</div>
+                            </div>
+                            <div class="rent-preview-tile">
+                                <span class="rent-preview-tile__label">Payment Path</span>
+                                <div class="rent-preview-tile__value">{{ machine.get_payment_summary }}</div>
+                            </div>
+                            <div class="rent-preview-tile">
+                                <span class="rent-preview-tile__label">Settlement</span>
+                                <div class="rent-preview-tile__value">
+                                    {% if machine.rental_price_type == 'in_kind' %}
+                                        After harvest
+                                    {% else %}
+                                        Upon approval
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rent-preview-note">
+                            {% if currently_rented %}
+                                This machine is in use today, but you can still continue and request a future rental schedule.
+                            {% else %}
+                                This machine is ready for rental scheduling. The next step will ask for your dates, rental details, and payment option.
+                            {% endif %}
+                        </div>
+
+                        <div class="rent-preview-actions">
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a href="{% url 'machines:machine_list' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i>Back
+                                </a>
+                                <a href="{% url 'machines:machine_detail' machine.pk %}" class="btn btn-outline-success">
+                                    <i class="fas fa-eye me-2"></i>View Full Details
+                                </a>
+                            </div>
+                            <a href="{{ confirm_rent_url }}" class="btn btn-success">
+                                <i class="fas fa-handshake me-2"></i>Rent This Machine
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

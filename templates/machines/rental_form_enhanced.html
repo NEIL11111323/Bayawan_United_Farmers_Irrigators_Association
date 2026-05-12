@@ -1,0 +1,2265 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}Rent Machine - BUFIA{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/bufia-design-system.css' %}" rel="stylesheet">
+<link href="{% static 'css/availability-organizer.css' %}" rel="stylesheet">
+<link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css' rel='stylesheet' />
+<style>
+    :root {
+        --primary-color: #00a86b;
+        --primary-light: #4cd792;
+        --primary-dark: #007c4f;
+    }
+    
+    .step-indicator {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+        position: relative;
+    }
+    
+    .step-indicator::before {
+        content: '';
+        position: absolute;
+        top: 16px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: #e5e7eb;
+        z-index: 0;
+    }
+    
+    .step {
+        flex: 1;
+        text-align: center;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .step-circle {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #e5e7eb;
+        color: #6b7280;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        margin-bottom: 0.35rem;
+        transition: all 0.3s;
+        font-size: 0.82rem;
+    }
+    
+    .step.active .step-circle {
+        background: var(--primary-color);
+        color: white;
+    }
+    
+    .step.completed .step-circle {
+        background: var(--primary-dark);
+        color: white;
+    }
+    
+    .step-label {
+        font-size: 0.76rem;
+        color: #6b7280;
+        font-weight: 500;
+    }
+    
+    .step.active .step-label {
+        color: var(--primary-color);
+        font-weight: 600;
+    }
+    
+    .form-section {
+        display: none;
+    }
+    
+    .form-section.active {
+        display: block;
+    }
+    
+    .machine-info-card {
+        background: linear-gradient(180deg, #ffffff 0%, #f8fffb 100%);
+        border: 1px solid #d8e6dd;
+        border-radius: 14px;
+        padding: 0.85rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 10px 22px rgba(15, 23, 42, 0.05);
+    }
+
+    .machine-info-card__layout {
+        display: grid;
+        grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+        gap: 0.8rem;
+        align-items: start;
+    }
+
+    .machine-info-card__media {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+    }
+
+    .machine-img-preview {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        border-radius: 12px;
+        margin-bottom: 0;
+        background: #eff6f1;
+        border: 1px solid #dbe9df;
+    }
+
+    .machine-info-card__badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    .machine-info-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.34rem 0.62rem;
+        border-radius: 999px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        line-height: 1;
+        border: 1px solid transparent;
+    }
+
+    .machine-info-badge--cash {
+        background: #ecfdf5;
+        border-color: #bbf7d0;
+        color: #047857;
+    }
+
+    .machine-info-badge--in-kind {
+        background: #fff7ed;
+        border-color: #fed7aa;
+        color: #c2410c;
+    }
+
+    .machine-info-badge--type {
+        background: #f8fafc;
+        border-color: #dbe4ea;
+        color: #475569;
+    }
+
+    .machine-info-card__content {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
+
+    .machine-info-card__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .machine-info-card__title {
+        margin: 0;
+        color: #0f172a;
+        font-size: 1rem;
+        font-weight: 800;
+    }
+
+    .machine-info-card__subtitle {
+        margin: 0.15rem 0 0;
+        color: #64748b;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .machine-pricing-hero {
+        padding: 0.7rem 0.8rem;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #fff7e6 0%, #fffdf8 100%);
+        border: 1px solid #f1d7a8;
+    }
+
+    .machine-pricing-hero__label {
+        display: block;
+        margin-bottom: 0.18rem;
+        color: #8a5a00;
+        font-size: 0.67rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .machine-pricing-hero__value {
+        display: block;
+        color: #0b6b50;
+        font-size: 1.05rem;
+        font-weight: 900;
+        line-height: 1.2;
+    }
+
+    .machine-pricing-hero__meta {
+        display: block;
+        margin-top: 0.2rem;
+        color: #5f6b66;
+        font-size: 0.75rem;
+    }
+
+    .machine-description-block {
+        padding: 0.65rem 0.8rem;
+        border-radius: 12px;
+        background: #f8fbf9;
+        border: 1px solid #e2ebe5;
+    }
+
+    .machine-description-block__label {
+        display: block;
+        margin-bottom: 0.2rem;
+        color: #475569;
+        font-size: 0.67rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .machine-description-block__text {
+        margin: 0;
+        color: #334155;
+        font-size: 0.8rem;
+        line-height: 1.45;
+        white-space: normal;
+        word-break: normal;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .availability-calendar {
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 0.65rem;
+        margin-bottom: 1rem;
+    }
+
+    .availability-calendar__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.45rem;
+        flex-wrap: wrap;
+    }
+
+    .availability-calendar__header h6 {
+        margin: 0;
+        color: #0f172a;
+        font-size: 0.9rem;
+        font-weight: 800;
+    }
+
+    .availability-calendar__shell {
+        max-width: 720px;
+        margin: 0 auto;
+    }
+
+    .availability-calendar .fc {
+        font-size: 0.76rem;
+    }
+
+    .availability-calendar .fc .fc-toolbar.fc-header-toolbar {
+        margin-bottom: 0.55rem;
+    }
+
+    .availability-calendar .fc .fc-toolbar-title {
+        font-size: 0.86rem;
+        font-weight: 800;
+    }
+
+    .availability-calendar .fc .fc-button {
+        padding: 0.15rem 0.4rem;
+        font-size: 0.66rem;
+        border-radius: 8px;
+    }
+
+    .availability-calendar .fc .fc-daygrid-day-frame {
+        min-height: 2.6rem;
+    }
+
+    .availability-calendar .fc .fc-daygrid-day-number {
+        font-size: 0.7rem;
+        padding: 0.16rem 0.24rem;
+    }
+
+    .availability-calendar .fc .fc-col-header-cell-cushion {
+        padding: 0.28rem 0.12rem;
+        font-size: 0.64rem;
+        font-weight: 800;
+    }
+
+    .availability-calendar .fc .fc-daygrid-day-events {
+        margin-top: 0.08rem;
+    }
+
+    .availability-calendar .fc .fc-daygrid-event {
+        padding: 0.04rem 0.18rem;
+        border-radius: 6px;
+        font-size: 0.58rem;
+    }
+
+    .availability-calendar .fc .fc-scrollgrid {
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .availability-organizer-suggestion {
+        margin-top: 0.55rem;
+        padding: 0.65rem 0.75rem;
+        border-radius: 12px;
+        border: 1px solid #cce7d7;
+        background: linear-gradient(135deg, #f0fdf4 0%, #f8fffb 100%);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.7rem;
+    }
+
+    .date-selection-reminder {
+        display: none;
+        margin-top: 0.15rem;
+        padding: 0.55rem 0.7rem;
+        border-radius: 12px;
+        border: 1px solid #f3dfb3;
+        background: #fff8e8;
+        color: #92400e;
+        font-size: 0.8rem;
+        line-height: 1.4;
+    }
+
+    .date-selection-reminder.is-visible {
+        display: block;
+    }
+
+    .date-selection-reminder.is-warning-only {
+        border-color: #f3dfb3;
+        background: #fff8e8;
+        color: #92400e;
+    }
+
+    .availability-organizer-suggestion__content {
+        min-width: 0;
+    }
+
+    .availability-organizer-suggestion__title {
+        margin: 0;
+        color: #166534;
+        font-size: 0.8rem;
+        font-weight: 800;
+    }
+
+    .availability-organizer-suggestion__text {
+        margin: 0.14rem 0 0;
+        color: #4b5563;
+        font-size: 0.74rem;
+        line-height: 1.4;
+    }
+
+    .availability-organizer-suggestion .availability-organizer-trigger {
+        flex-shrink: 0;
+        border-radius: 999px;
+        padding: 0.42rem 0.82rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    
+    .review-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.45rem 0;
+        border-bottom: 1px solid #e5e7eb;
+        gap: 0.8rem;
+    }
+
+    .review-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .review-summary-card {
+        height: 100%;
+        min-height: 240px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .review-summary-card .card-body {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .review-summary-card--payment {
+        min-height: 240px;
+    }
+
+    .review-summary-total {
+        margin-top: auto;
+        padding-top: 0.75rem;
+    }
+    
+    .review-item:last-child {
+        border-bottom: none;
+    }
+    
+    .review-label {
+        font-weight: 600;
+        color: #4b5563;
+        font-size: 0.82rem;
+    }
+
+    .review-value {
+        color: #1f2937;
+        font-size: 0.82rem;
+        text-align: right;
+    }
+
+    .payment-option {
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        cursor: pointer;
+        transition: all 0.3s;
+        margin-bottom: 0.7rem;
+    }
+    
+    .payment-option:hover {
+        border-color: var(--primary-light);
+        background: #f0fdf4;
+    }
+    
+    .payment-option.selected {
+        border-color: var(--primary-color);
+        background: #ecfdf5;
+    }
+    
+    .payment-option input[type="radio"] {
+        margin-right: 0.8rem;
+    }
+    
+    .btn-navigation {
+        min-width: 120px;
+    }
+    
+    .operator-options .form-check {
+        padding-left: 1.5rem;
+    }
+    
+    .operator-options .form-check-input {
+        margin-top: 0.25rem;
+    }
+    
+    .operator-options .form-check-label {
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .rental-form-page {
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+    }
+
+    .rental-form-shell {
+        width: min(1100px, 100%);
+        margin: 0 auto;
+    }
+
+    .rental-form-hero {
+        padding: 0.75rem 0.9rem;
+        background:
+            radial-gradient(circle at top right, rgba(4, 120, 87, 0.1), transparent 30%),
+            linear-gradient(180deg, #ffffff 0%, #f8fffb 100%);
+    }
+
+    .rental-form-hero__title {
+        margin: 0;
+        color: #0f172a;
+        font-size: 1.2rem;
+        font-weight: 800;
+    }
+
+    .rental-form-hero__text {
+        margin: 0.45rem 0 0;
+        max-width: 62ch;
+        color: #64748b;
+        font-size: 0.94rem;
+    }
+
+    .rental-form-journey {
+        padding: 0.7rem 0.85rem 0.9rem;
+    }
+
+    .rental-form-journey__header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+        margin-bottom: 0.7rem;
+        flex-wrap: wrap;
+    }
+
+    .rental-form-journey__eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.2rem;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #047857;
+    }
+
+    .rental-form-journey__title {
+        margin: 0;
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .rental-form-journey__text {
+        margin: 0.28rem 0 0;
+        color: #64748b;
+        font-size: 0.9rem;
+    }
+
+    .rental-form-journey__status {
+        padding: 0.5rem 0.7rem;
+        border-radius: 12px;
+        border: 1px solid #dbe4ea;
+        background: #f8fafc;
+        min-width: 150px;
+    }
+
+    .rental-form-journey__status-label {
+        display: block;
+        margin-bottom: 0.12rem;
+        font-size: 0.64rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    .rental-form-journey__status-value {
+        display: block;
+        color: #0f172a;
+        font-size: 0.82rem;
+        font-weight: 800;
+    }
+
+    .rental-form-page .card {
+        border: 1px solid #dbe4ea !important;
+        border-radius: 16px !important;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05) !important;
+        overflow: hidden;
+        background: linear-gradient(180deg, #ffffff 0%, #fbfefd 100%);
+    }
+
+    .rental-form-page .card-body {
+        padding: 0.85rem !important;
+    }
+
+    .rental-step-card__body {
+        padding: 0 !important;
+    }
+
+    .rental-step-card__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.8rem 0.95rem;
+        border-bottom: 1px solid #e2ebe5;
+        background:
+            radial-gradient(circle at top right, rgba(4, 120, 87, 0.08), transparent 28%),
+            linear-gradient(135deg, #f8fffc 0%, #ffffff 62%, #f7fbff 100%);
+    }
+
+    .rental-step-card__eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.38rem;
+        margin-bottom: 0.18rem;
+        color: #047857;
+        font-size: 0.66rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .rental-step-card__title {
+        margin: 0;
+        color: #0f172a;
+        font-size: 0.95rem;
+        font-weight: 800;
+    }
+
+    .rental-step-card__text {
+        margin: 0.16rem 0 0;
+        color: #64748b;
+        font-size: 0.76rem;
+        line-height: 1.35;
+    }
+
+    .rental-step-card__content {
+        padding: 0.9rem;
+    }
+
+    .rental-step-card__badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 34px;
+        height: 34px;
+        padding: 0 0.7rem;
+        border-radius: 999px;
+        background: #ecfdf5;
+        border: 1px solid #bbf7d0;
+        color: #047857;
+        font-size: 0.72rem;
+        font-weight: 800;
+        flex-shrink: 0;
+    }
+
+    .rental-step-card__note {
+        padding: 0.65rem 0.8rem;
+        border-radius: 12px;
+        border: 1px solid #dce7e2;
+        background: #f8fbf9;
+        color: #475569;
+        font-size: 0.78rem;
+        line-height: 1.4;
+    }
+
+    .rental-step-card__note strong {
+        color: #0f172a;
+    }
+
+    .rental-step-card__note.is-info {
+        border-color: #bae6fd;
+        background: linear-gradient(135deg, #f0f9ff 0%, #f8fdff 100%);
+    }
+
+    .rental-step-card__note.is-success {
+        border-color: #bbf7d0;
+        background: linear-gradient(135deg, #ecfdf5 0%, #f7fffb 100%);
+    }
+
+    .rental-step-card__note.is-warning {
+        border-color: #fde68a;
+        background: linear-gradient(135deg, #fffbeb 0%, #fffdf7 100%);
+    }
+
+    .rental-step-card__note + .rental-step-card__note {
+        margin-top: 0.6rem;
+    }
+
+    #id_service_type.is-missing {
+        border-color: #ef4444 !important;
+        box-shadow: 0 0 0 0.18rem rgba(239, 68, 68, 0.12);
+    }
+
+    #id_service_type.is-missing:focus {
+        border-color: #dc2626 !important;
+        box-shadow: 0 0 0 0.22rem rgba(239, 68, 68, 0.16);
+    }
+
+    .rental-form-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.65rem;
+        margin-top: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .rental-form-actions__end {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.65rem;
+        margin-left: auto;
+        flex-wrap: wrap;
+    }
+
+    .compact-hint {
+        font-size: 0.72rem;
+        color: #64748b;
+    }
+
+    .compact-textarea {
+        min-height: 88px;
+    }
+
+    @media (max-width: 767px) {
+        .review-summary-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .review-summary-card,
+        .review-summary-card--payment {
+            min-height: auto;
+        }
+
+        .rental-form-journey__status {
+            width: 100%;
+        }
+
+        .machine-info-card__layout {
+            grid-template-columns: 1fr;
+        }
+
+        .availability-calendar {
+            padding: 0.55rem;
+        }
+
+        .availability-calendar__shell {
+            max-width: 100%;
+        }
+
+        .availability-calendar .fc {
+            font-size: 0.72rem;
+        }
+
+        .availability-calendar .fc .fc-toolbar-title {
+            font-size: 0.86rem;
+        }
+
+        .availability-calendar .fc .fc-daygrid-day-frame {
+            min-height: 2.2rem;
+        }
+
+        .availability-calendar .fc .fc-col-header-cell-cushion {
+            font-size: 0.64rem;
+        }
+
+        .availability-organizer-suggestion {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .rental-step-card__header,
+        .rental-step-card__content {
+            padding: 0.8rem;
+        }
+
+        .rental-form-actions,
+        .rental-form-actions__end {
+            width: 100%;
+        }
+
+        .rental-form-actions__end {
+            margin-left: 0;
+        }
+
+        .rental-form-actions .btn {
+            width: 100%;
+        }
+
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system rental-form-page">
+    <section class="page-content-card rental-form-shell rental-form-hero">
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+            <div>
+                <span class="page-header__eyebrow"><i class="fas fa-tractor me-1"></i>Machine Rental</span>
+                <h1 class="rental-form-hero__title">{% if action == 'Update' %}Update Rental{% else %}Rent Equipment{% endif %}</h1>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="{% url 'machines:rental_list' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-list me-2"></i>Rental List
+                </a>
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-home me-2"></i>Dashboard
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="page-content-card rental-form-shell rental-form-journey">
+        <div class="rental-form-journey__header">
+            <div>
+                <span class="rental-form-journey__eyebrow"><i class="fas fa-route"></i>Guided Workflow</span>
+                <h2 class="rental-form-journey__title">{% if action == 'Update' %}Update Rental Request{% else %}Complete Rental Request{% endif %}</h2>
+            </div>
+            <div class="rental-form-journey__status">
+                <span class="rental-form-journey__status-label">Current Step</span>
+                <span class="rental-form-journey__status-value">Select &amp; Schedule</span>
+            </div>
+        </div>
+
+            <!-- Step Indicator -->
+            <div class="step-indicator">
+                <div class="step active" data-step="1">
+                    <div class="step-circle">1</div>
+                    <div class="step-label">Select & Schedule</div>
+                </div>
+                <div class="step" data-step="2">
+                    <div class="step-circle">2</div>
+                    <div class="step-label">Details</div>
+                </div>
+                <div class="step" data-step="3">
+                    <div class="step-circle">3</div>
+                    <div class="step-label">Review</div>
+                </div>
+                <div class="step" data-step="4">
+                    <div class="step-circle">4</div>
+                    <div class="step-label">Payment</div>
+                </div>
+            </div>
+
+            <form method="post" id="rentalForm">
+                {% csrf_token %}
+                <input type="hidden" name="payment_type" id="id_payment_type" value="cash">
+                
+                <!-- Step 1: Machine Selection & Date -->
+                <div class="form-section active" data-section="1">
+                    <div class="card border-0 shadow-sm rental-step-card">
+                        <div class="card-body rental-step-card__body">
+                            <div class="rental-step-card__header">
+                                <div>
+                                    <span class="rental-step-card__eyebrow"><i class="fas fa-calendar-alt"></i>Step 1</span>
+                                    <h5 class="rental-step-card__title">Machine and Dates</h5>
+                                </div>
+                                <span class="rental-step-card__badge">01</span>
+                            </div>
+                            <div class="rental-step-card__content">
+                            
+                            <!-- Machine Selection -->
+                            <div class="mb-4">
+                                <label class="form-label">Machine <span class="text-danger">*</span></label>
+                                {% if machine %}
+                                    <!-- Machine is pre-selected, show as read-only -->
+                                    <input type="hidden" name="machine" value="{{ machine.id }}" id="id_machine">
+                                    <div class="form-control bg-light" style="cursor: not-allowed;">
+                                        {{ machine.name }}
+                                    </div>
+                                    <small class="compact-hint">Pre-selected machine</small>
+                                {% else %}
+                                    {{ form.machine }}
+                                {% endif %}
+                                {% if form.machine.errors %}
+                                    <div class="text-danger small mt-1">{{ form.machine.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Machine Info Display -->
+                            <div id="machineInfoDisplay" class="machine-info-card" style="display: none;">
+                                <div class="machine-info-card__layout">
+                                    <div class="machine-info-card__media">
+                                        <img id="machineImage" src="" alt="" class="machine-img-preview">
+                                        <div class="machine-info-card__badges">
+                                            <span id="machinePaymentBadge" class="machine-info-badge machine-info-badge--cash"></span>
+                                            <span id="machineTypeBadge" class="machine-info-badge machine-info-badge--type"></span>
+                                        </div>
+                                    </div>
+                                    <div class="machine-info-card__content">
+                                        <div class="machine-info-card__header">
+                                            <div>
+                                                <h6 id="machineName" class="machine-info-card__title"></h6>
+                                                <p id="machineType" class="machine-info-card__subtitle"></p>
+                                            </div>
+                                        </div>
+
+                                        <div class="machine-pricing-hero">
+                                            <span class="machine-pricing-hero__label">Pricing Priority</span>
+                                            <span id="machinePrice" class="machine-pricing-hero__value"></span>
+                                            <span id="machinePaymentDetails" class="machine-pricing-hero__meta"></span>
+                                        </div>
+
+                                        <div class="machine-description-block">
+                                            <span class="machine-description-block__label">Description</span>
+                                            <p id="machineDescription" class="machine-description-block__text"></p>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Availability Calendar -->
+                            <div class="availability-calendar">
+                                <div class="availability-calendar__header">
+                                    <h6>Check Availability</h6>
+                                </div>
+                                <div class="availability-calendar__shell">
+                                    <div id="availabilityCalendar"></div>
+                                </div>
+                                <div class="availability-organizer-suggestion">
+                                    <div class="availability-organizer-suggestion__content">
+                                        <p class="availability-organizer-suggestion__title">
+                                            <i class="fas fa-lightbulb me-2"></i>Open dates
+                                        </p>
+                                        <p class="availability-organizer-suggestion__text">
+                                            Suggested windows and blocked dates.
+                                        </p>
+                                    </div>
+                                    <button type="button" id="openRentalAvailabilityOrganizer" class="btn btn-outline-success btn-sm availability-organizer-trigger">
+                                        <i class="fas fa-calendar-check me-2"></i>Organizer
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Date Selection -->
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Start Date <span class="text-danger">*</span></label>
+                                    {{ form.start_date }}
+                                    {% if form.start_date.errors %}
+                                        <div class="text-danger small mt-1">{{ form.start_date.errors }}</div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">End Date <span class="text-danger">*</span></label>
+                                    {{ form.end_date }}
+                                    {% if form.end_date.errors %}
+                                        <div class="text-danger small mt-1">{{ form.end_date.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div id="dateSelectionReminder" class="date-selection-reminder" role="alert"></div>
+
+                            <div class="rental-step-card__note is-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Unavailable dates are marked in red.
+                            </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Rental Details -->
+                <div class="form-section" data-section="2">
+                    <div class="card border-0 shadow-sm rental-step-card">
+                        <div class="card-body rental-step-card__body">
+                            <div class="rental-step-card__header">
+                                <div>
+                                    <span class="rental-step-card__eyebrow"><i class="fas fa-id-card"></i>Step 2</span>
+                                    <h5 class="rental-step-card__title">Rental Details</h5>
+                                </div>
+                                <span class="rental-step-card__badge">02</span>
+                            </div>
+                            <div class="rental-step-card__content">
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">{% if form.is_admin_booking %}Farmer / Renter Name{% else %}Your Name{% endif %}</label>
+                                    {{ form.selected_member_id }}
+                                    <div class="position-relative">
+                                    {{ form.requester_name }}
+                                    {% if form.is_admin_booking %}
+                                    <div id="rentalMemberSuggestions" class="list-group position-absolute w-100 shadow-sm" style="z-index: 30; display:none;"></div>
+                                    {% endif %}
+                                    </div>
+                                    {% if form.is_admin_booking %}
+                                    <div class="mt-2 d-flex align-items-center gap-2">
+                                        <span id="rentalMemberBadge" class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Type to search</span>
+                                        <small class="compact-hint">Pick a member or continue as walk-in.</small>
+                                    </div>
+                                    {% else %}
+                                    <small class="compact-hint d-block mt-1"><i class="fas fa-lock me-1"></i>From profile</small>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">{% if form.is_admin_booking %}Contact Number{% else %}Farm Location{% endif %}</label>
+                                    {% if form.is_admin_booking %}
+                                    {{ form.requester_contact_number }}
+                                    {% else %}
+                                    {{ form.farm_area }}
+                                    <small class="compact-hint d-block mt-1"><i class="fas fa-lock me-1"></i>From application</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    {% if form.is_admin_booking %}
+                                    <label class="form-label">Address / Farm Location</label>
+                                    {{ form.farm_area }}
+                                    {% else %}
+                                    <label class="form-label">Land Area (hectares)</label>
+                                    {{ form.area }}
+                                    <small class="compact-hint d-block mt-1"><i class="fas fa-lock me-1"></i>From application</small>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    {% if form.is_admin_booking %}
+                                    <label class="form-label">Land Area (hectares)</label>
+                                    {{ form.area }}
+                                    {% else %}
+                                    <label class="form-label">Service Type</label>
+                                    {{ form.service_type }}
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            {% if form.is_admin_booking %}
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Service Type</label>
+                                    {{ form.service_type }}
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Payment Calculation Display -->
+                            <div class="rental-step-card__note is-success" id="paymentCalculation" style="display: none;">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i class="fas fa-calculator me-2"></i>
+                                        <strong>Estimated Payment</strong>
+                                    </div>
+                                    <div class="fs-4 fw-bold" id="calculatedAmount">PHP 0.00</div>
+                                </div>
+                                <small class="compact-hint d-block mt-1" id="paymentCalculationNote">Based on machine rate.</small>
+                            </div>
+
+                            <input type="hidden" name="operator_type" value="bufia">
+                            <div class="rental-step-card__note is-success mb-3">
+                                <i class="fas fa-user-cog me-2"></i>
+                                BUFIA operator included.
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Additional Notes</label>
+                                {{ form.purpose }}
+                            </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Review -->
+                <div class="form-section" data-section="3">
+                    <div class="card border-0 shadow-sm rental-step-card">
+                        <div class="card-body rental-step-card__body">
+                            <div class="rental-step-card__header">
+                                <div>
+                                    <span class="rental-step-card__eyebrow"><i class="fas fa-clipboard-check"></i>Step 3</span>
+                                    <h5 class="rental-step-card__title">Review</h5>
+                                </div>
+                                <span class="rental-step-card__badge">03</span>
+                            </div>
+                            <div class="rental-step-card__content">
+                            
+                            <div id="reviewSummary" class="mb-4">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+
+                            <div class="rental-step-card__note is-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Check your details before submitting.
+                            </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Payment Type -->
+                <div class="form-section" data-section="4">
+                    <div class="card border-0 shadow-sm rental-step-card">
+                        <div class="card-body rental-step-card__body">
+                            <div class="rental-step-card__header">
+                                <div>
+                                    <span class="rental-step-card__eyebrow"><i class="fas fa-wallet"></i>Step 4</span>
+                                    <h5 class="rental-step-card__title">Payment <span class="text-danger">*</span></h5>
+                                </div>
+                                <span class="rental-step-card__badge">04</span>
+                            </div>
+                            <div class="rental-step-card__content">
+                            <div id="inKindNotice" class="rental-step-card__note is-info" style="display:none;">
+                                <i class="fas fa-seedling me-2"></i>
+                                <strong>Non-cash payment</strong>. Settlement: <strong>After Harvest</strong>.
+                            </div>
+
+                            <div id="cashPaymentOptions">
+                            <div class="payment-option" data-payment="online">
+                                <div class="d-flex align-items-center">
+                                    <input type="radio" name="payment_method" value="online" id="paymentOnline">
+                                    <div class="flex-grow-1">
+                                        <label for="paymentOnline" class="mb-0 cursor-pointer">
+                                            <h6 class="mb-1">
+                                                <i class="fas fa-credit-card text-primary me-2"></i>
+                                                Gcash Payment
+                                            </h6>
+                                            <p class="text-muted small mb-0">Card or e-wallet</p>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="payment-option" data-payment="face_to_face">
+                                <div class="d-flex align-items-center">
+                                    <input type="radio" name="payment_method" value="face_to_face" id="paymentFaceToFace">
+                                    <div class="flex-grow-1">
+                                        <label for="paymentFaceToFace" class="mb-0 cursor-pointer">
+                                            <h6 class="mb-1">
+                                                <i class="fas fa-handshake text-success me-2"></i>
+                                                Over-the-Counter Payment
+                                            </h6>
+                                            <p class="text-muted small mb-0">Pay at office</p>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            </div>
+
+                            <div class="rental-step-card__note is-info mt-3">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Payment happens after admin approval.
+                            </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="rental-form-actions">
+                    <button type="button" class="btn btn-outline-secondary btn-navigation" id="prevBtn" style="display: none;">
+                        <i class="fas fa-arrow-left me-2"></i>Previous
+                    </button>
+                    <div class="rental-form-actions__end">
+                        <button type="button" class="btn btn-primary btn-navigation ms-auto" id="nextBtn">
+                            Next<i class="fas fa-arrow-right ms-2"></i>
+                        </button>
+                        <button type="submit" class="btn btn-success btn-navigation ms-auto" id="submitBtn" style="display: none;">
+                            <i class="fas fa-check me-2"></i>{% if action == 'Update' %}Update Request{% else %}Submit Request{% endif %}
+                        </button>
+                    </div>
+                </div>
+            </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js'></script>
+<script src="{% static 'js/member-autocomplete.js' %}"></script>
+<script src="{% static 'js/availability-organizer.js' %}"></script>
+<script>
+let currentStep = 1;
+const totalSteps = 4;
+let calendar;
+let machineData = {};
+let availabilityEvents = [];
+let shouldOpenOrganizerOnLoad = {% if form.non_field_errors %}true{% else %}false{% endif %};
+let lastRentalConflictKey = '';
+let isAutoNavigatingAvailabilityMonth = false;
+const isAdminBooking = {% if form.is_admin_booking %}true{% else %}false{% endif %};
+
+// Machine data from backend
+const machines = {{ machines_json|safe }};
+
+document.addEventListener('DOMContentLoaded', function() {
+    {% if form.is_admin_booking %}
+    BufiaMemberAutocomplete.init({
+        endpoint: "{% url 'machines:member_autocomplete' %}",
+        nameInputId: "id_requester_name",
+        selectedMemberId: "id_selected_member_id",
+        contactInputId: "id_requester_contact_number",
+        addressInputId: "id_farm_area",
+        areaInputId: "id_area",
+        resultsId: "rentalMemberSuggestions",
+        badgeId: "rentalMemberBadge"
+    });
+    {% endif %}
+    initializeCalendar();
+    setupEventListeners();
+    updateStepDisplay();
+    
+    // Auto-load machine info if pre-selected
+    const machineField = document.getElementById('id_machine');
+    if (machineField && machineField.value) {
+        loadMachineInfo(machineField.value);
+        loadMachineAvailability(machineField.value);
+    }
+    
+    // Prevent Enter key from submitting the form
+    const form = document.getElementById('rentalForm');
+    form.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            return false;
+        }
+    });
+});
+
+function initializeCalendar() {
+    const calendarEl = document.getElementById('availabilityCalendar');
+    calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        height: 'auto',
+        contentHeight: 320,
+        aspectRatio: 1.85,
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: ''
+        },
+        events: [],
+        selectable: true,
+        selectMirror: true,
+        datesSet: function() {
+            if (isAutoNavigatingAvailabilityMonth) {
+                isAutoNavigatingAvailabilityMonth = false;
+                return;
+            }
+            ensureCalendarShowsAvailableMonth();
+        },
+        dateClick: function(info) {
+            setRentalDateRange(info.dateStr, info.dateStr);
+        },
+        select: function(info) {
+            const inclusiveEndDate = addDays(info.end, -1);
+            setRentalDateRange(info.startStr, toLocalDateKey(inclusiveEndDate));
+        }
+    });
+    calendar.render();
+}
+
+function setRentalDateRange(startValue, endValue) {
+    const startField = document.getElementById('id_start_date');
+    const endField = document.getElementById('id_end_date');
+    if (!startField || !endField) return;
+
+    startField.value = startValue || '';
+    endField.value = endValue || startValue || '';
+
+    startField.dispatchEvent(new Event('change', { bubbles: true }));
+    endField.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function setupEventListeners() {
+    // Machine selection - only add listener if it's a select element
+    const machineField = document.getElementById('id_machine');
+    if (machineField && machineField.tagName === 'SELECT') {
+        machineField.addEventListener('change', function() {
+            const machineId = this.value;
+            if (machineId) {
+                loadMachineInfo(machineId);
+                loadMachineAvailability(machineId);
+            }
+            updateDateSelectionReminder();
+        });
+    }
+    
+    // Land area input - calculate payment automatically
+    const areaField = document.getElementById('id_area');
+    if (areaField) {
+        areaField.addEventListener('input', calculatePayment);
+        areaField.addEventListener('change', calculatePayment);
+    }
+
+    const startDateField = document.getElementById('id_start_date');
+    const endDateField = document.getElementById('id_end_date');
+    [startDateField, endDateField].forEach((field) => {
+        if (!field) return;
+        field.addEventListener('change', function () {
+            const conflictKey = `${startDateField?.value || ''}|${endDateField?.value || ''}`;
+            if (startDateField?.value && endDateField?.value && selectionConflicts() && conflictKey !== lastRentalConflictKey) {
+                lastRentalConflictKey = conflictKey;
+                openRentalAvailabilityOrganizer();
+            }
+            updateDateSelectionReminder();
+        });
+    });
+
+    const selectedMemberField = document.getElementById('id_selected_member_id');
+    const requesterNameField = document.getElementById('id_requester_name');
+    const refreshBookingModeValidation = () => {
+        updatePaymentOptions();
+        updateDateSelectionReminder();
+    };
+
+    if (selectedMemberField) {
+        selectedMemberField.addEventListener('change', refreshBookingModeValidation);
+    }
+
+    if (requesterNameField) {
+        requesterNameField.addEventListener('member-autocomplete:change', refreshBookingModeValidation);
+    }
+
+    const organizerButton = document.getElementById('openRentalAvailabilityOrganizer');
+    if (organizerButton) {
+        organizerButton.addEventListener('click', openRentalAvailabilityOrganizer);
+    }
+
+    const serviceTypeField = document.getElementById('id_service_type');
+    if (serviceTypeField) {
+        const syncServiceTypeIndicator = () => {
+            serviceTypeField.classList.toggle('is-missing', !serviceTypeField.value);
+        };
+
+        serviceTypeField.addEventListener('change', syncServiceTypeIndicator);
+        serviceTypeField.addEventListener('blur', syncServiceTypeIndicator);
+        syncServiceTypeIndicator();
+    }
+
+    // Navigation buttons
+    document.getElementById('nextBtn').addEventListener('click', nextStep);
+    document.getElementById('prevBtn').addEventListener('click', prevStep);
+
+    // Payment options
+    document.querySelectorAll('.payment-option').forEach(option => {
+        option.addEventListener('click', function() {
+            document.querySelectorAll('.payment-option').forEach(opt => opt.classList.remove('selected'));
+            this.classList.add('selected');
+            this.querySelector('input[type="radio"]').checked = true;
+        });
+    });
+}
+
+function parseNumericRate(priceText) {
+    if (!priceText) return 0;
+    const cleaned = String(priceText).replace(/,/g, '');
+    const match = cleaned.match(/(\d+(\.\d+)?)/);
+    return match ? parseFloat(match[1]) : 0;
+}
+
+function formatCurrency(value) {
+    return 'PHP ' + Number(value || 0).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function getMachineRate() {
+    if (typeof machineData.pricing_rate === 'number' && !Number.isNaN(machineData.pricing_rate)) {
+        return machineData.pricing_rate;
+    }
+    return parseNumericRate(machineData.price);
+}
+
+function getPricingQuantity(area) {
+    const unit = machineData.pricing_unit || '';
+    const startDate = document.getElementById('id_start_date')?.value;
+    const endDate = document.getElementById('id_end_date')?.value;
+
+    if (unit === 'day') {
+        if (!startDate || !endDate) {
+            return 0;
+        }
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+            return 0;
+        }
+        return Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
+    }
+
+    if (unit === 'flat') {
+        return 1;
+    }
+
+    return area;
+}
+
+function calculatePaymentTotal(area) {
+    const rate = getMachineRate();
+    const quantity = getPricingQuantity(area);
+    return quantity * rate;
+}
+
+function getCalculationSummary(area, totalPayment) {
+    const unit = machineData.pricing_unit || '';
+    const rateLabel = machineData.rate_display || machineData.price || 'Rate not set';
+    const quantity = getPricingQuantity(area);
+
+    if ((machineData.rental_price_type || 'cash') === 'in_kind') {
+        const ratioText = `${machineData.in_kind_farmer_share || 9}:${machineData.in_kind_organization_share || 1}`;
+        return {
+            total: 'TO BE DETERMINED',
+            note: `After harvest settlement (${ratioText} rice share)`,
+            formula: `Non-cash payment settlement based on harvest share ratio ${ratioText}`
+        };
+    }
+
+    if (unit === 'flat') {
+        return {
+            total: formatCurrency(totalPayment),
+            note: `Flat fee for ${machineData.type || 'this machine'}`,
+            formula: `${rateLabel} = ${formatCurrency(totalPayment)}`
+        };
+    }
+
+    if (unit === 'day') {
+        return {
+            total: formatCurrency(totalPayment),
+            note: 'Daily-configured machine estimate based on your rental duration',
+            formula: `${rateLabel} x ${quantity || '0'} day(s) = ${formatCurrency(totalPayment)}`
+        };
+    }
+
+    if (unit === 'hour') {
+        return {
+            total: formatCurrency(totalPayment),
+            note: 'Hourly-configured machine estimate based on your recorded area',
+            formula: `${rateLabel} x ${quantity || '0'} recorded area = ${formatCurrency(totalPayment)}`
+        };
+    }
+
+    if (unit === 'sack') {
+        return {
+            total: formatCurrency(totalPayment),
+            note: 'Configured sack-based machine estimate for this rental request',
+            formula: `${rateLabel} x ${quantity || '0'} recorded quantity = ${formatCurrency(totalPayment)}`
+        };
+    }
+
+    return {
+        total: formatCurrency(totalPayment),
+        note: 'Rate based on the selected machine',
+        formula: `${rateLabel} x ${area || '0'} hectare(s) = ${formatCurrency(totalPayment)}`
+    };
+}
+
+function calculatePayment() {
+    const areaField = document.getElementById('id_area');
+    const area = parseFloat(areaField.value) || 0;
+    const totalPayment = calculatePaymentTotal(area);
+    
+    const paymentDisplay = document.getElementById('paymentCalculation');
+    const amountDisplay = document.getElementById('calculatedAmount');
+    const noteDisplay = document.getElementById('paymentCalculationNote');
+    const summary = getCalculationSummary(area, totalPayment);
+    
+    if ((machineData.rental_price_type || 'cash') === 'in_kind') {
+        amountDisplay.textContent = summary.total;
+        if (noteDisplay) noteDisplay.textContent = summary.note;
+        paymentDisplay.style.display = 'block';
+    } else if ((machineData.pricing_unit || '') === 'day' ? totalPayment > 0 : area > 0) {
+        amountDisplay.textContent = summary.total;
+        if (noteDisplay) noteDisplay.textContent = summary.note;
+        paymentDisplay.style.display = 'block';
+    } else {
+        paymentDisplay.style.display = 'none';
+    }
+}
+
+function loadMachineInfo(machineId) {
+    const machine = machines.find(m => m.id == machineId);
+    if (machine) {
+        machineData = machine;
+        const isInKind = (machine.rental_price_type || 'cash') === 'in_kind';
+        const ratioText = `${machine.in_kind_farmer_share || 9}:${machine.in_kind_organization_share || 1}`;
+        const paymentBadge = document.getElementById('machinePaymentBadge');
+        const descriptionBlock = document.querySelector('.machine-description-block');
+        const descriptionText = document.getElementById('machineDescription');
+        const description = (machine.description || '').trim();
+        document.getElementById('machineInfoDisplay').style.display = 'block';
+        document.getElementById('machineImage').src = machine.image || '/static/images/machine_placeholder.svg';
+        document.getElementById('machineName').textContent = machine.name;
+        if (descriptionBlock && descriptionText) {
+            if (description) {
+                descriptionText.textContent = description;
+                descriptionBlock.style.display = 'block';
+            } else {
+                descriptionText.textContent = '';
+                descriptionBlock.style.display = 'none';
+            }
+        }
+        document.getElementById('machineType').textContent = machine.type;
+        document.getElementById('machineTypeBadge').textContent = machine.type;
+        document.getElementById('machinePrice').textContent = machine.rate_display || machine.price || 'Rate not set';
+        document.getElementById('machinePaymentDetails').textContent = isInKind
+            ? `Non-cash ratio ${ratioText}, settled after harvest.`
+            : `${machine.payment_summary || 'Standard rental payment'}, ${String(machine.settlement_label || 'Upon approval').toLowerCase()}.`;
+        if (paymentBadge) {
+            paymentBadge.classList.remove('machine-info-badge--cash', 'machine-info-badge--in-kind');
+            paymentBadge.classList.add(isInKind ? 'machine-info-badge--in-kind' : 'machine-info-badge--cash');
+            paymentBadge.textContent = isInKind ? 'Non-cash payment' : 'Cash payment';
+        }
+        updatePaymentOptions();
+        calculatePayment();
+    }
+}
+
+function updatePaymentOptions() {
+    const paymentTypeInput = document.getElementById('id_payment_type');
+    const inKindNotice = document.getElementById('inKindNotice');
+    const cashOptions = document.getElementById('cashPaymentOptions');
+    const onlineOption = document.querySelector('.payment-option[data-payment="online"]');
+    const faceOption = document.querySelector('.payment-option[data-payment="face_to_face"]');
+    const onlineInput = document.getElementById('paymentOnline');
+    const faceInput = document.getElementById('paymentFaceToFace');
+
+    const rentalType = machineData.rental_price_type || 'cash';
+    const ratioText = `${machineData.in_kind_farmer_share || 9}:${machineData.in_kind_organization_share || 1}`;
+    paymentTypeInput.value = rentalType;
+
+    if (rentalType === 'in_kind') {
+        if (inKindNotice) {
+            inKindNotice.innerHTML = `<i class="fas fa-seedling me-2"></i>Payment Type is <strong>Non-cash payment (${ratioText} rice share)</strong>. Settlement is <strong>After Harvest</strong>.`;
+            inKindNotice.style.display = 'block';
+        }
+        if (cashOptions) cashOptions.style.display = 'none';
+        document.querySelectorAll('input[name="payment_method"]').forEach(r => r.checked = false);
+        return;
+    }
+
+    if (inKindNotice) inKindNotice.style.display = 'none';
+    if (cashOptions) cashOptions.style.display = 'block';
+    const allowOnline = machineData.allow_online_payment !== false && !(isAdminBooking && !hasSelectedMemberBooking());
+    const allowFace = machineData.allow_face_to_face_payment !== false;
+    if (onlineOption) onlineOption.style.display = allowOnline ? 'block' : 'none';
+    if (faceOption) faceOption.style.display = allowFace ? 'block' : 'none';
+
+    if (!allowOnline && onlineInput?.checked) {
+        onlineInput.checked = false;
+    }
+
+    if (allowFace && faceInput && !document.querySelector('input[name="payment_method"]:checked')) {
+        faceInput.checked = true;
+        faceOption?.classList.add('selected');
+        onlineOption?.classList.remove('selected');
+    }
+}
+
+function loadMachineAvailability(machineId) {
+    fetch(`/machines/api/calendar/${machineId}/events/`)
+        .then(response => response.json())
+        .then(data => {
+            const rawEvents = Array.isArray(data) ? data : [];
+            const visibleAvailabilityEvents = rawEvents.filter((event) => {
+                const type = event?.extendedProps?.type || '';
+                const status = event?.extendedProps?.status || '';
+
+                if (type === 'maintenance') {
+                    return true;
+                }
+
+                if (type === 'rental') {
+                    return status === 'approved' || status === 'pending';
+                }
+
+                return true;
+            });
+
+            availabilityEvents = visibleAvailabilityEvents;
+            calendar.removeAllEvents();
+            calendar.addEventSource(visibleAvailabilityEvents);
+            ensureCalendarShowsAvailableMonth();
+            if (shouldOpenOrganizerOnLoad) {
+                openRentalAvailabilityOrganizer();
+                shouldOpenOrganizerOnLoad = false;
+            }
+        });
+}
+
+function toLocalDateKey(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+function normalizeDateValue(value) {
+    if (!value) return '';
+    const raw = String(value).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+        return raw;
+    }
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) {
+        return toLocalDateKey(parsed);
+    }
+    return raw;
+}
+
+function formatDateLabel(dateStr) {
+    if (!dateStr) return 'No date selected';
+    const [year, month, day] = dateStr.split('-').map(Number);
+    const date = new Date(year, (month || 1) - 1, day || 1);
+    return date.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+    });
+}
+
+function addDays(date, days) {
+    const next = new Date(date);
+    next.setDate(next.getDate() + days);
+    return next;
+}
+
+function getMinimumRentalStartDate() {
+    const today = new Date(`${getTodayDateKey()}T00:00:00`);
+    return isSameDayRentalAllowed() ? today : addDays(today, 1);
+}
+
+function fitsRentalWindow(candidateDate, duration, blockedDates) {
+    for (let day = 0; day < duration; day += 1) {
+        if (blockedDates.has(toLocalDateKey(addDays(candidateDate, day)))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function findFirstAvailableRentalStart(anchorDate = null, duration = getRequestedDurationDays(), searchDays = 365) {
+    const blocked = getBlockedDates();
+    const minimumStart = getMinimumRentalStartDate();
+    const normalizedAnchor = anchorDate ? new Date(anchorDate) : new Date(minimumStart);
+    const searchStart = normalizedAnchor < minimumStart ? minimumStart : normalizedAnchor;
+
+    for (let offset = 0; offset < searchDays; offset += 1) {
+        const candidate = addDays(searchStart, offset);
+        if (fitsRentalWindow(candidate, duration, blocked)) {
+            return candidate;
+        }
+    }
+
+    return null;
+}
+
+function currentCalendarMonthHasAvailability() {
+    if (!calendar) {
+        return true;
+    }
+
+    const duration = getRequestedDurationDays();
+    const blocked = getBlockedDates();
+    const currentMonthStart = new Date(calendar.view.currentStart);
+    const nextMonthStart = new Date(calendar.view.currentEnd);
+    const currentMonthEnd = addDays(nextMonthStart, -1);
+    const minimumStart = getMinimumRentalStartDate();
+    const searchStart = currentMonthStart < minimumStart ? minimumStart : currentMonthStart;
+
+    for (let cursor = new Date(searchStart); cursor <= currentMonthEnd; cursor = addDays(cursor, 1)) {
+        if (fitsRentalWindow(cursor, duration, blocked)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function ensureCalendarShowsAvailableMonth() {
+    if (!calendar || !availabilityEvents.length) {
+        return;
+    }
+
+    if (currentCalendarMonthHasAvailability()) {
+        return;
+    }
+
+    const nextAvailableStart = findFirstAvailableRentalStart(calendar.view.currentEnd);
+    if (!nextAvailableStart) {
+        return;
+    }
+
+    isAutoNavigatingAvailabilityMonth = true;
+    calendar.gotoDate(nextAvailableStart);
+}
+
+function getBlockedDates() {
+    const blocked = new Set();
+    availabilityEvents.forEach((event) => {
+        const status = event?.extendedProps?.status || '';
+        const type = event?.extendedProps?.type || '';
+        if (type === 'rental' && status !== 'approved') {
+            return;
+        }
+        const startKey = normalizeDateValue(typeof event.start === 'string' ? event.start.split('T')[0] : event.start);
+        if (!startKey) return;
+        let cursor = new Date(`${startKey}T00:00:00`);
+        let finalDay;
+
+        if (event.end) {
+            const endKey = normalizeDateValue(typeof event.end === 'string' ? event.end.split('T')[0] : event.end);
+            finalDay = endKey ? addDays(new Date(`${endKey}T00:00:00`), -1) : new Date(cursor);
+        } else {
+            finalDay = new Date(cursor);
+        }
+
+        while (cursor <= finalDay) {
+            blocked.add(toLocalDateKey(cursor));
+            cursor = addDays(cursor, 1);
+        }
+    });
+    return blocked;
+}
+
+function getPendingDates() {
+    const pending = new Set();
+    availabilityEvents.forEach((event) => {
+        const status = event?.extendedProps?.status || '';
+        const type = event?.extendedProps?.type || '';
+        if (type !== 'rental' || status !== 'pending') {
+            return;
+        }
+        const startKey = normalizeDateValue(typeof event.start === 'string' ? event.start.split('T')[0] : event.start);
+        if (!startKey) return;
+        let cursor = new Date(`${startKey}T00:00:00`);
+        let finalDay;
+
+        if (event.end) {
+            const endKey = normalizeDateValue(typeof event.end === 'string' ? event.end.split('T')[0] : event.end);
+            finalDay = endKey ? addDays(new Date(`${endKey}T00:00:00`), -1) : new Date(cursor);
+        } else {
+            finalDay = new Date(cursor);
+        }
+
+        while (cursor <= finalDay) {
+            pending.add(toLocalDateKey(cursor));
+            cursor = addDays(cursor, 1);
+        }
+    });
+    return pending;
+}
+
+function getRequestedDurationDays() {
+    const startValue = normalizeDateValue(document.getElementById('id_start_date')?.value);
+    const endValue = normalizeDateValue(document.getElementById('id_end_date')?.value);
+    if (!startValue || !endValue) return 1;
+    const start = new Date(`${startValue}T00:00:00`);
+    const end = new Date(`${endValue}T00:00:00`);
+    const diff = Math.round((end - start) / 86400000);
+    return diff >= 0 ? diff + 1 : 1;
+}
+
+function getSuggestedRentalWindows(limit = 6) {
+    const duration = getRequestedDurationDays();
+    const selectedStart = normalizeDateValue(document.getElementById('id_start_date')?.value);
+    const anchor = selectedStart
+        ? new Date(`${selectedStart}T00:00:00`)
+        : getMinimumRentalStartDate();
+    const suggestions = [];
+
+    let cursor = anchor;
+    for (let count = 0; count < limit; count += 1) {
+        const candidate = findFirstAvailableRentalStart(cursor, duration, 365);
+        if (!candidate) {
+            break;
+        }
+
+        const startKey = toLocalDateKey(candidate);
+        const endKey = toLocalDateKey(addDays(candidate, duration - 1));
+        suggestions.push({
+            title: `${formatDateLabel(startKey)} to ${formatDateLabel(endKey)}`,
+            text: `${duration} day${duration > 1 ? 's' : ''} available for ${machineData.name || 'this machine'}.`,
+            badge: 'Available',
+            tone: 'success',
+        });
+        cursor = addDays(candidate, 1);
+    }
+
+    return suggestions;
+}
+
+function getUpcomingBlockedRanges(limit = 6) {
+    return availabilityEvents
+        .slice()
+        .sort((left, right) => String(left.start || '').localeCompare(String(right.start || '')))
+        .slice(0, limit)
+        .map((event) => {
+            const status = event?.extendedProps?.status || '';
+            const type = event?.extendedProps?.type || '';
+            const startKey = normalizeDateValue(typeof event.start === 'string' ? event.start.split('T')[0] : event.start);
+            const endKey = event.end
+                ? normalizeDateValue(typeof event.end === 'string' ? event.end.split('T')[0] : event.end)
+                : startKey;
+            const adjustedEnd = endKey ? toLocalDateKey(addDays(new Date(`${endKey}T00:00:00`), -1)) : startKey;
+
+            return {
+                title: adjustedEnd && adjustedEnd !== startKey
+                    ? `${formatDateLabel(startKey)} to ${formatDateLabel(adjustedEnd)}`
+                    : formatDateLabel(startKey),
+                text: event.title || 'Existing reservation or blocked schedule.',
+                badge: type === 'maintenance' ? 'Maintenance' : status === 'approved' ? 'Booked' : status === 'pending' ? 'Pending' : 'Reserved',
+                tone: type === 'maintenance' ? 'warning' : status === 'approved' ? 'warning' : status === 'pending' ? 'info' : 'warning',
+            };
+        });
+}
+
+function selectionConflicts() {
+    const blocked = getBlockedDates();
+    const startValue = normalizeDateValue(document.getElementById('id_start_date')?.value);
+    const duration = getRequestedDurationDays();
+    if (!startValue) return false;
+
+    const start = new Date(`${startValue}T00:00:00`);
+    for (let day = 0; day < duration; day += 1) {
+        if (blocked.has(toLocalDateKey(addDays(start, day)))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function selectionHasPendingRequest() {
+    const pending = getPendingDates();
+    const startValue = normalizeDateValue(document.getElementById('id_start_date')?.value);
+    const duration = getRequestedDurationDays();
+    if (!startValue) return false;
+
+    const start = new Date(`${startValue}T00:00:00`);
+    for (let day = 0; day < duration; day += 1) {
+        if (pending.has(toLocalDateKey(addDays(start, day)))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function getTodayDateKey() {
+    return toLocalDateKey(new Date());
+}
+
+function hasSelectedMemberBooking() {
+    const selectedMemberField = document.getElementById('id_selected_member_id');
+    return Boolean(selectedMemberField && String(selectedMemberField.value || '').trim());
+}
+
+function isSameDayRentalAllowed() {
+    return isAdminBooking && !hasSelectedMemberBooking();
+}
+
+function selectionUsesCurrentDate() {
+    const startValue = normalizeDateValue(document.getElementById('id_start_date')?.value);
+    const endValue = normalizeDateValue(document.getElementById('id_end_date')?.value);
+    const todayKey = getTodayDateKey();
+    return startValue === todayKey || endValue === todayKey;
+}
+
+function selectionUsesPastDate() {
+    const startValue = normalizeDateValue(document.getElementById('id_start_date')?.value);
+    const endValue = normalizeDateValue(document.getElementById('id_end_date')?.value);
+    const todayKey = getTodayDateKey();
+
+    return [startValue, endValue].some((value) => value && value < todayKey);
+}
+
+function getDateSelectionIssue() {
+    const machineValue = document.getElementById('id_machine')?.value;
+    const startValue = normalizeDateValue(document.getElementById('id_start_date')?.value);
+    const endValue = normalizeDateValue(document.getElementById('id_end_date')?.value);
+
+    if (!machineValue || !startValue || !endValue) {
+        return '';
+    }
+
+    if (selectionUsesPastDate()) {
+        return 'Please select future available dates only. Past rental dates are not allowed.';
+    }
+
+    if (selectionUsesCurrentDate() && !isSameDayRentalAllowed()) {
+        if (isAdminBooking && hasSelectedMemberBooking()) {
+            return 'Same-day rentals are for walk-in bookings only. Members must book at least 1 day in advance.';
+        }
+        return 'Please select other dates, not the current date. Rentals must be booked at least 1 day in advance.';
+    }
+
+    if (new Date(`${endValue}T00:00:00`) < new Date(`${startValue}T00:00:00`)) {
+        return 'End date must be after or equal to start date.';
+    }
+
+    if (selectionConflicts()) {
+        return 'Please select dates that are available. The current selection overlaps with an approved booking.';
+    }
+
+    return '';
+}
+
+function getDateSelectionWarning() {
+    const machineValue = document.getElementById('id_machine')?.value;
+    const startValue = normalizeDateValue(document.getElementById('id_start_date')?.value);
+    const endValue = normalizeDateValue(document.getElementById('id_end_date')?.value);
+
+    if (!machineValue || !startValue || !endValue) {
+        return '';
+    }
+
+    if (selectionConflicts()) {
+        return '';
+    }
+
+    if (selectionHasPendingRequest()) {
+        return 'This date has a pending request. It may not be available yet.';
+    }
+
+    return '';
+}
+
+function updateDateSelectionReminder() {
+    const reminder = document.getElementById('dateSelectionReminder');
+    const nextBtn = document.getElementById('nextBtn');
+    if (!reminder || !nextBtn) return;
+
+    const issue = getDateSelectionIssue();
+    const warning = getDateSelectionWarning();
+    const stepOneActive = currentStep === 1;
+
+    reminder.textContent = issue || warning;
+    reminder.classList.toggle('is-visible', Boolean(issue || warning) && stepOneActive);
+    reminder.classList.toggle('is-warning-only', Boolean(warning) && !issue && stepOneActive);
+    nextBtn.disabled = stepOneActive && Boolean(issue);
+}
+
+function openRentalAvailabilityOrganizer() {
+    const machineField = document.getElementById('id_machine');
+    if (!machineField || !machineField.value) {
+        showValidationError('Select a machine first to load its availability organizer.');
+        return;
+    }
+
+    const startValue = normalizeDateValue(document.getElementById('id_start_date')?.value);
+    const endValue = normalizeDateValue(document.getElementById('id_end_date')?.value);
+    const hasConflict = selectionConflicts();
+    const hasPendingRequest = selectionHasPendingRequest();
+    const duration = getRequestedDurationDays();
+    const suggestedWindows = getSuggestedRentalWindows();
+    const blockedRanges = getUpcomingBlockedRanges();
+    const noSuggestions = suggestedWindows.length === 0;
+
+    BufiaAvailabilityOrganizer.show({
+        title: 'Rental Availability Planner',
+        subtitle: 'Review schedule conflicts, upcoming blocked dates, and the nearest open rental windows for this machine.',
+        summaryTitle: noSuggestions
+            ? 'No open rental windows available yet'
+            : (hasConflict ? 'Selected rental period overlaps with an approved booking' : hasPendingRequest ? 'Selected rental period has a pending request' : 'Rental window is currently available'),
+        summaryText: startValue && endValue
+            ? `${formatDateLabel(startValue)} to ${formatDateLabel(endValue)} ${hasConflict ? 'conflicts with an approved booking.' : hasPendingRequest ? 'has a pending request and may still change.' : 'is available based on the loaded machine calendar.'}`
+            : (noSuggestions
+                ? 'There are no open windows within the next 90 days for the selected rental duration.'
+                : 'Choose your preferred start and end dates to compare them against the machine schedule.'),
+        summaryTone: noSuggestions ? 'danger' : (hasConflict ? 'danger' : hasPendingRequest ? 'warning' : 'success'),
+        sections: [
+            {
+                title: 'Requested Rental Period',
+                html: BufiaAvailabilityOrganizer.itemList([{
+                    title: startValue && endValue ? `${formatDateLabel(startValue)} to ${formatDateLabel(endValue)}` : 'No rental period selected',
+                    text: startValue && endValue
+                        ? `${duration} day${duration > 1 ? 's' : ''} requested for ${machineData.name || 'the selected machine'}.`
+                        : 'Pick your rental dates to see matched availability suggestions.',
+                    badge: hasConflict ? 'Conflict' : hasPendingRequest ? 'Pending' : 'Check',
+                    tone: hasConflict ? 'danger' : hasPendingRequest ? 'warning' : 'success',
+                }]),
+            },
+            {
+                title: 'Suggested Open Rental Windows',
+                html: BufiaAvailabilityOrganizer.itemList(suggestedWindows),
+            },
+            {
+                title: 'Upcoming Blocked Dates',
+                html: BufiaAvailabilityOrganizer.itemList(blockedRanges),
+            },
+        ],
+    });
+}
+
+function nextStep() {
+    if (validateStep(currentStep)) {
+        currentStep++;
+        if (currentStep === 3) {
+            populateReview();
+        }
+        updateStepDisplay();
+    }
+}
+
+function prevStep() {
+    currentStep--;
+    updateStepDisplay();
+}
+
+function validateStep(step) {
+    // Clear any previous error messages
+    const existingAlert = document.querySelector('.validation-alert');
+    if (existingAlert) {
+        existingAlert.remove();
+    }
+    
+    if (step === 1) {
+        const machine = document.getElementById('id_machine').value;
+        const startDate = document.getElementById('id_start_date').value;
+        const endDate = document.getElementById('id_end_date').value;
+        
+        if (!machine || !startDate || !endDate) {
+            showValidationError('Please complete all required fields correctly. Machine and dates are required.');
+            return false;
+        }
+        
+        // Validate that end date is after start date
+        if (startDate && endDate && new Date(endDate) < new Date(startDate)) {
+            showValidationError('End date must be after or equal to start date.');
+            return false;
+        }
+
+        if (selectionUsesPastDate()) {
+            showValidationError('Please select future available dates only. Past rental dates are not allowed.');
+            return false;
+        }
+
+        if (selectionUsesCurrentDate() && !isSameDayRentalAllowed()) {
+            if (isAdminBooking && hasSelectedMemberBooking()) {
+                showValidationError('Same-day rentals are for walk-in bookings only. Members must book at least 1 day in advance.');
+            } else {
+                showValidationError('Please select other dates, not the current date. Rentals must be booked at least 1 day in advance.');
+            }
+            return false;
+        }
+
+        if (selectionConflicts()) {
+            showValidationError('Please select dates that are available. The current selection overlaps with blocked or rented dates.');
+            return false;
+        }
+    }
+
+    if (step === 2) {
+        const serviceTypeField = document.getElementById('id_service_type');
+        const serviceType = serviceTypeField ? serviceTypeField.value.trim() : '';
+
+        if (!serviceType) {
+            showValidationError('Please select a service type before proceeding to the next step.');
+            if (serviceTypeField && typeof serviceTypeField.focus === 'function') {
+                serviceTypeField.focus();
+            }
+            return false;
+        }
+    }
+    
+    if (step === 4) {
+        if ((machineData.rental_price_type || 'cash') === 'in_kind') {
+            return true;
+        }
+        // Validate payment type is selected
+        const paymentMethod = document.querySelector('input[name="payment_method"]:checked');
+        if (!paymentMethod) {
+            showValidationError('Please select a payment type to continue.');
+            return false;
+        }
+    }
+    
+    return true;
+}
+
+function showValidationError(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-danger alert-dismissible fade show validation-alert';
+    alertDiv.innerHTML = `
+        <i class="fas fa-exclamation-circle me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insert at the top of the current form section
+    const currentSection = document.querySelector('.form-section.active .card-body');
+    if (currentSection) {
+        currentSection.insertBefore(alertDiv, currentSection.firstChild);
+        // Scroll to the alert
+        alertDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+}
+
+function updateStepDisplay() {
+    const stepLabels = {
+        1: 'Select & Schedule',
+        2: 'Details',
+        3: 'Review',
+        4: 'Payment'
+    };
+
+    // Update step indicators
+    document.querySelectorAll('.step').forEach(step => {
+        const stepNum = parseInt(step.dataset.step);
+        step.classList.remove('active', 'completed');
+        if (stepNum === currentStep) {
+            step.classList.add('active');
+        } else if (stepNum < currentStep) {
+            step.classList.add('completed');
+        }
+    });
+
+    // Update form sections
+    document.querySelectorAll('.form-section').forEach(section => {
+        section.classList.remove('active');
+    });
+    document.querySelector(`[data-section="${currentStep}"]`).classList.add('active');
+
+    // Update buttons
+    document.getElementById('prevBtn').style.display = currentStep > 1 ? 'block' : 'none';
+    document.getElementById('nextBtn').style.display = currentStep < totalSteps ? 'block' : 'none';
+    document.getElementById('submitBtn').style.display = currentStep === totalSteps ? 'block' : 'none';
+    updateDateSelectionReminder();
+
+    const journeyStatus = document.querySelector('.rental-form-journey__status-value');
+    if (journeyStatus) {
+        journeyStatus.textContent = stepLabels[currentStep] || 'Select & Schedule';
+    }
+}
+
+function populateReview() {
+    // Get machine name - handle both select and hidden input
+    const machineField = document.getElementById('id_machine');
+    let machineName = '';
+    
+    if (machineField.tagName === 'SELECT') {
+        machineName = machineField.selectedOptions[0].text;
+    } else {
+        // It's a hidden input, get name from machineData
+        machineName = machineData.name || 'Selected Machine';
+    }
+    
+    const startDate = document.getElementById('id_start_date').value;
+    const endDate = document.getElementById('id_end_date').value;
+    const requesterName = document.getElementById('id_requester_name').value;
+    const farmArea = document.getElementById('id_farm_area').value;
+    const area = document.getElementById('id_area').value;
+    const serviceType = document.getElementById('id_service_type').value;
+    const purpose = document.getElementById('id_purpose').value;
+    
+    // Calculate duration
+    let duration = '';
+    if (startDate && endDate) {
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+        const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+        duration = `${days} day${days > 1 ? 's' : ''}`;
+    }
+    
+    // Calculate total payment
+    const areaValue = parseFloat(area) || 0;
+    const totalPayment = calculatePaymentTotal(areaValue);
+    const isInKind = (machineData.rental_price_type || 'cash') === 'in_kind';
+    const ratioText = `${machineData.in_kind_farmer_share || 9}:${machineData.in_kind_organization_share || 1}`;
+    const paymentMethod = document.querySelector('input[name="payment_method"]:checked')?.value || '';
+    const calculationSummary = getCalculationSummary(areaValue, totalPayment);
+    
+    const reviewHTML = `
+        <div class="review-summary-grid">
+            <div>
+                <div class="card bg-light border-0 review-summary-card">
+                    <div class="card-body">
+                        <h6 class="text-primary mb-2">
+                            <i class="fas fa-tractor me-2"></i>Machine
+                        </h6>
+                        <div class="review-item">
+                            <span class="review-label">Machine</span>
+                            <span class="review-value fw-bold">${machineName}</span>
+                        </div>
+                        <div class="review-item">
+                            <span class="review-label">Type</span>
+                            <span class="review-value">${machineData.type || 'Not specified'}</span>
+                        </div>
+                        <div class="review-item">
+                            <span class="review-label">Service</span>
+                            <span class="review-value">${serviceType || 'Standard Service'}</span>
+                        </div>
+                        <div class="review-item">
+                            <span class="review-label">Rate</span>
+                            <span class="review-value">${machineData.rate_display || machineData.price || 'Not set'}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="card bg-light border-0 review-summary-card">
+                    <div class="card-body">
+                        <h6 class="text-primary mb-2">
+                            <i class="fas fa-calendar-alt me-2"></i>Schedule
+                        </h6>
+                        <div class="review-item">
+                            <span class="review-label">Start</span>
+                            <span class="review-value">${new Date(startDate).toLocaleDateString('en-US', {year: 'numeric', month: 'long', day: 'numeric'})}</span>
+                        </div>
+                        <div class="review-item">
+                            <span class="review-label">End</span>
+                            <span class="review-value">${new Date(endDate).toLocaleDateString('en-US', {year: 'numeric', month: 'long', day: 'numeric'})}</span>
+                        </div>
+                        <div class="review-item">
+                            <span class="review-label">Duration</span>
+                            <span class="review-value fw-bold">${duration}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="card bg-light border-0 review-summary-card">
+                    <div class="card-body">
+                        <h6 class="text-primary mb-2">
+                            <i class="fas fa-map-marker-alt me-2"></i>Renter
+                        </h6>
+                        <div class="review-item">
+                            <span class="review-label">Name</span>
+                            <span class="review-value">${requesterName || 'Not specified'}</span>
+                        </div>
+                        <div class="review-item">
+                            <span class="review-label">Location</span>
+                            <span class="review-value">${farmArea || 'Not specified'}</span>
+                        </div>
+                        <div class="review-item">
+                            <span class="review-label">Area</span>
+                            <span class="review-value fw-bold text-success">${area ? area + ' hectares' : 'Not specified'}</span>
+                        </div>
+                        ${purpose ? `
+                        <div class="review-item">
+                            <span class="review-label">Notes</span>
+                            <span class="review-value">${purpose}</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="card border-success review-summary-card review-summary-card--payment" style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);">
+                    <div class="card-body">
+                        <h6 class="text-success mb-2">
+                            <i class="fas fa-calculator me-2"></i>Payment
+                        </h6>
+                        <div class="review-item">
+                            <span class="review-label">Type</span>
+                            <span class="review-value">${isInKind ? `Non-cash payment (${ratioText} rice share)` : (paymentMethod === 'face_to_face' ? 'Over-the-Counter Payment' : paymentMethod === 'online' ? 'Gcash Payment' : 'Cash Rental')}</span>
+                        </div>
+                        <div class="review-item">
+                            <span class="review-label">Settlement</span>
+                            <span class="review-value">${isInKind ? 'After Harvest' : 'After admin approval'}</span>
+                        </div>
+                        <div class="review-item">
+                            <span class="review-label">Calculation</span>
+                            <span class="review-value">${calculationSummary.formula}</span>
+                        </div>
+                        <div class="review-summary-total">
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fs-6 fw-bold text-success">Total</span>
+                            <span class="fs-4 fw-bold text-success" id="reviewTotalPayment">${calculationSummary.total}</span>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('reviewSummary').innerHTML = reviewHTML;
+}
+</script>
+{% endblock %}
+

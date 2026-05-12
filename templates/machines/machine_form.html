@@ -1,0 +1,2536 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block title %}{{ action }} Machine - BUFIA Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --walkin-ink: #0f172a;
+        --walkin-muted: #64748b;
+        --walkin-line: #dbe4ee;
+        --walkin-soft: #f8fbff;
+        --walkin-accent: #2E7D32;
+        --walkin-accent-soft: rgba(46, 125, 50, 0.10);
+        --walkin-gold: #b45309;
+        --primary-color: #2E7D32;
+        --primary-light: #43A047;
+        --primary-dark: #1B5E20;
+        --secondary-color: #E8F5E9;
+        --accent-color: #3498db;
+        --success-color: #43A047;
+        --warning-color: #f39c12;
+        --danger-color: #e74c3c;
+        --text-dark: #0f172a;
+        --text-medium: #64748b;
+        --text-light: #64748b;
+        --bg-light: #f8fbff;
+        --border-light: #dbe4ee;
+        --shadow-sm: 0 8px 18px rgba(15, 23, 42, 0.05);
+        --shadow-md: 0 14px 30px rgba(15, 23, 42, 0.08);
+        --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.08);
+        --radius-sm: 14px;
+        --radius-md: 18px;
+        --radius-lg: 24px;
+        --transition-fast: all 0.2s ease;
+        --transition-normal: all 0.3s ease;
+    }
+
+    .machine-form-page {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .machine-form-page .app-page__header {
+        margin-bottom: 0;
+    }
+
+    .machine-form-page .app-page__subtitle {
+        max-width: 70ch;
+        color: var(--walkin-muted);
+    }
+
+    .machine-form-page .breadcrumb {
+        margin-bottom: 0;
+        padding: 0.2rem 0;
+    }
+
+    .machine-form-page .breadcrumb-item a {
+        color: var(--walkin-accent);
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .machine-form-shell {
+        border: 1px solid var(--walkin-line);
+        border-radius: 22px;
+        box-shadow: var(--shadow-lg);
+        overflow: hidden;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    }
+
+    .machine-form-shell .page-content-card__header {
+        padding: 1.3rem 1.45rem;
+        border-bottom: 1px solid var(--border-light);
+        background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+    }
+
+    .machine-form-shell .page-content-card__title {
+        margin-bottom: 0.35rem;
+        color: var(--walkin-ink);
+        font-weight: 800;
+        font-size: 1.5rem;
+    }
+
+    .machine-form-shell .page-content-card__text {
+        margin-bottom: 0;
+        color: var(--walkin-muted);
+        max-width: 70ch;
+    }
+
+    .machine-form-shell__body {
+        padding: 1.35rem;
+    }
+
+    .dryer-pricing-choices {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .dryer-pricing-choice {
+        border: 1px solid var(--walkin-line);
+        border-radius: 16px;
+        background: var(--walkin-soft);
+        padding: 0.9rem 1rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.85rem;
+    }
+
+    .dryer-pricing-choice input[type="radio"] {
+        margin-top: 0.15rem;
+    }
+
+    .dryer-pricing-choice__content {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+
+    .dryer-pricing-choice__content strong {
+        color: var(--walkin-ink);
+    }
+
+    .dryer-pricing-choice__content small {
+        color: var(--walkin-muted);
+    }
+
+    /* Card styling */
+    .card {
+        border: 1px solid var(--walkin-line);
+        border-radius: 22px;
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+        transition: var(--transition-normal);
+        background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    }
+
+    .card:hover {
+        box-shadow: var(--shadow-md);
+    }
+
+    .card-header {
+        background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+        border-bottom: 1px solid var(--border-light);
+        padding: 1.1rem 1.25rem;
+    }
+
+    .card-header h1 {
+        color: var(--walkin-ink);
+        font-weight: 800;
+        margin-bottom: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .card-header h1 i {
+        margin-right: 12px;
+        color: var(--walkin-accent);
+        background: var(--walkin-accent-soft);
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+    }
+
+    .card-body {
+        padding: 1.25rem;
+    }
+
+    /* Form section styling */
+    .form-section {
+        background: #ffffff;
+        border-radius: 22px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+        border: 1px solid var(--walkin-line);
+        box-shadow: var(--shadow-sm);
+        position: relative;
+    }
+
+    .form-section h5 {
+        color: var(--walkin-ink);
+        font-weight: 800;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border-light);
+        display: flex;
+        align-items: center;
+        font-size: 1.08rem;
+    }
+
+    .form-section h5 i {
+        margin-right: 10px;
+        color: white;
+        background-color: var(--walkin-accent);
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+    }
+
+    /* Form controls */
+    .form-control, .form-select {
+        border-radius: 14px;
+        padding: 0.7rem 0.9rem;
+        border: 1px solid var(--walkin-line);
+        transition: var(--transition-fast);
+        font-size: 0.95rem;
+        background: #fff;
+        color: var(--walkin-ink);
+    }
+
+    .form-select {
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        padding-right: 3rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none'%3E%3Cpath d='M3 5.25L7 9.25L11 5.25' stroke='%2364758b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.9rem center;
+        background-size: 14px 14px;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--walkin-accent);
+        box-shadow: 0 0 0 0.25rem var(--walkin-accent-soft);
+    }
+
+    .form-label {
+        font-weight: 700;
+        color: var(--walkin-ink);
+        margin-bottom: 0.5rem;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+        display: block;
+    }
+
+    /* Image preview styling */
+    .image-preview {
+        max-width: 150px;
+        max-height: 150px;
+        margin-top: 10px;
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .formset-row {
+        border: 1px solid var(--walkin-line);
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+        border-radius: 18px;
+        background: #ffffff;
+        transition: var(--transition-fast);
+    }
+
+    .formset-row:hover {
+        background-color: var(--walkin-soft);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .image-preview-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-top: 1.25rem;
+    }
+
+    .preview-item {
+        position: relative;
+        width: 170px;
+        border: 1px solid var(--walkin-line);
+        padding: 8px;
+        border-radius: 18px;
+        box-shadow: var(--shadow-sm);
+        transition: var(--transition-normal);
+        background-color: white;
+    }
+
+    .preview-item:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .preview-item img {
+        width: 100%;
+        height: 130px;
+        object-fit: cover;
+        border-radius: 4px;
+    }
+
+    .preview-item .caption-input {
+        width: 100%;
+        margin-top: 8px;
+        font-size: 0.85rem;
+        border-radius: 4px;
+        padding: 0.5rem;
+    }
+
+    .preview-item .primary-checkbox {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 10;
+        width: 18px;
+        height: 18px;
+        accent-color: var(--primary-color);
+    }
+
+    .preview-item .remove-image {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        background: rgba(231, 76, 60, 0.8);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        font-size: 14px;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: var(--transition-fast);
+    }
+
+    .preview-item .remove-image:hover {
+        background: rgba(231, 76, 60, 1);
+        transform: scale(1.1);
+    }
+
+    /* File drop area */
+    #file-drop-area {
+        border: 2px dashed var(--walkin-line);
+        border-radius: 22px;
+        padding: 2rem 1.25rem;
+        text-align: center;
+        cursor: pointer;
+        margin-bottom: 1rem;
+        transition: var(--transition-normal);
+        background-color: var(--walkin-soft);
+        position: relative;
+        overflow: hidden;
+    }
+
+    #file-drop-area:hover {
+        border-color: var(--walkin-accent);
+        background-color: var(--walkin-accent-soft);
+    }
+
+    #file-drop-area.highlight {
+        border-color: var(--walkin-accent);
+        background-color: var(--walkin-accent-soft);
+        transform: scale(1.01);
+    }
+    
+    #file-drop-area p {
+        color: var(--walkin-muted);
+        margin-bottom: 1rem;
+    }
+
+    #file-drop-area i {
+        color: var(--walkin-accent);
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        opacity: 0.8;
+    }
+    
+    #file-drop-area #browse-button {
+        position: relative;
+    }
+
+    #image-counter {
+        margin-top: 1rem;
+        font-size: 0.9rem;
+        color: var(--walkin-muted);
+        background-color: var(--walkin-accent-soft);
+        padding: 0.5rem 1rem;
+        border-radius: var(--radius-sm);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    #image-counter i {
+        color: var(--walkin-accent);
+    }
+    
+    /* Form Steps */
+    .form-steps {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+        position: relative;
+        padding: 1rem 1rem 0.25rem;
+        border: 1px solid var(--border-light);
+        border-radius: 22px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fbfa 100%);
+        box-shadow: var(--shadow-sm);
+    }
+    
+    .form-steps::before {
+        content: '';
+        position: absolute;
+        top: 24px;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background-color: var(--border-light);
+        z-index: 0;
+    }
+    
+    .step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        z-index: 1;
+        flex: 1;
+    }
+    
+    .step-number {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background-color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: var(--text-medium);
+        border: 2px solid var(--border-light);
+        margin-bottom: 10px;
+        transition: var(--transition-normal);
+        box-shadow: var(--shadow-sm);
+    }
+    
+    .step-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-medium);
+        text-align: center;
+        transition: var(--transition-normal);
+    }
+    
+    .step.active .step-number {
+        background-color: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 5px rgba(0, 168, 107, 0.15);
+    }
+    
+    .step.active .step-title {
+        color: var(--primary-color);
+        font-weight: 700;
+    }
+    
+    .step.completed .step-number {
+        background-color: var(--success-color);
+        color: white;
+        border-color: var(--success-color);
+    }
+    
+    /* Tips box */
+    .tips-box {
+        background-color: var(--walkin-accent-soft);
+        border-radius: 18px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+        border-left: 3px solid var(--walkin-accent);
+    }
+    
+    .tips-box h6 {
+        color: var(--walkin-accent);
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .tips-box ul {
+        margin-bottom: 0;
+        padding-left: 1.5rem;
+    }
+    
+    .tips-box ul li {
+        margin-bottom: 0.5rem;
+        color: var(--walkin-muted);
+    }
+    
+    .tips-box ul li:last-child {
+        margin-bottom: 0;
+    }
+
+    .page-intro {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 1rem;
+    }
+
+    .intro-panel,
+    .summary-panel {
+        background: white;
+        border: 1px solid var(--walkin-line);
+        border-radius: 22px;
+        padding: 1rem 1.15rem;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .intro-panel h2 {
+        margin-bottom: 0.5rem;
+        color: var(--walkin-ink);
+        font-size: 1.35rem;
+        font-weight: 800;
+    }
+
+    .intro-panel p,
+    .summary-panel p {
+        margin-bottom: 0;
+        color: var(--walkin-muted);
+    }
+
+    .summary-list {
+        display: grid;
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+
+    .summary-item {
+        display: flex;
+        gap: 0.75rem;
+        align-items: flex-start;
+    }
+
+    .summary-item i {
+        color: var(--walkin-accent);
+        margin-top: 0.2rem;
+    }
+
+    .dryer-focus-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.45rem 0.8rem;
+        border-radius: 999px;
+        background: var(--walkin-accent-soft);
+        color: var(--walkin-accent);
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        margin-bottom: 0.85rem;
+    }
+
+    .dryer-optional-details {
+        margin-top: 1rem;
+        border: 1px solid var(--walkin-line);
+        border-radius: 18px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+
+    .dryer-optional-details summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 1rem 1.1rem;
+        font-weight: 700;
+        color: var(--walkin-ink);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .dryer-optional-details summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .dryer-optional-details summary::after {
+        content: '\f078';
+        font-family: 'Font Awesome 6 Free';
+        font-weight: 900;
+        color: var(--walkin-muted);
+        transition: transform 0.2s ease;
+    }
+
+    .dryer-optional-details[open] summary::after {
+        transform: rotate(180deg);
+    }
+
+    .dryer-optional-details__body {
+        padding: 0 1rem 1rem;
+        border-top: 1px solid var(--walkin-line);
+    }
+
+    .field-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .field-grid--single {
+        grid-template-columns: 1fr;
+    }
+
+    .field-card {
+        background: #ffffff;
+        border: 1px solid var(--walkin-line);
+        border-radius: 18px;
+        padding: 1rem;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+
+    .field-card .helptext,
+    .field-help {
+        display: block;
+        margin-top: 0.4rem;
+        color: var(--walkin-muted);
+        font-size: 0.85rem;
+    }
+
+    .field-card ul.errorlist {
+        margin: 0 0 0.5rem;
+        padding-left: 1rem;
+        color: var(--danger-color);
+        font-size: 0.85rem;
+    }
+
+    .checkbox-stack {
+        display: grid;
+        gap: 0.85rem;
+    }
+
+    .payment-option {
+        position: relative;
+        display: block;
+        padding: 0;
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .payment-option__input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .payment-option__body {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.95rem 1rem;
+        border: 1px solid var(--walkin-line);
+        border-radius: 18px;
+        background: #ffffff;
+        transition: var(--transition-fast);
+    }
+
+    .payment-option__copy strong {
+        display: block;
+        font-weight: 600;
+        color: var(--walkin-ink);
+    }
+
+    .payment-option__copy small {
+        display: block;
+        color: var(--walkin-muted);
+    }
+
+    .payment-option__switch {
+        width: 48px;
+        height: 28px;
+        border-radius: 999px;
+        background: var(--walkin-line);
+        position: relative;
+        flex-shrink: 0;
+        transition: var(--transition-fast);
+    }
+
+    .payment-option__switch::after {
+        content: '';
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+        transition: var(--transition-fast);
+    }
+
+    .payment-option:hover .payment-option__body {
+        border-color: var(--walkin-accent);
+        background: var(--walkin-soft);
+    }
+
+    .payment-option__input:checked + .payment-option__body {
+        border-color: var(--walkin-accent);
+        background: var(--walkin-accent-soft);
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.08);
+    }
+
+    .payment-option__input:checked + .payment-option__body .payment-option__switch {
+        background: var(--walkin-accent);
+    }
+
+    .payment-option__input:checked + .payment-option__body .payment-option__switch::after {
+        transform: translateX(20px);
+    }
+
+    .section-note {
+        margin-bottom: 1rem;
+        color: var(--walkin-muted);
+    }
+
+    .detail-group {
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        border: 1px solid var(--walkin-line);
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+    }
+    
+    /* Improved preview items */
+    .preview-item {
+        position: relative;
+        width: 170px;
+        border: 1px solid var(--walkin-line);
+        padding: 8px;
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-sm);
+        transition: var(--transition-normal);
+        background-color: white;
+    }
+    
+    .preview-item:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-md);
+    }
+    
+    .preview-item.primary-image {
+        border-color: var(--walkin-accent);
+        box-shadow: 0 4px 8px rgba(15, 118, 110, 0.15);
+    }
+    
+    .preview-item.primary-image::after {
+        content: 'Primary';
+        position: absolute;
+        bottom: 45px;
+        right: 8px;
+        background-color: var(--walkin-accent);
+        color: white;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+    
+    /* Form feedback */
+    .form-feedback {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1060;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .form-feedback-content {
+        background-color: white;
+        border-radius: 22px;
+        padding: 2rem;
+        max-width: 400px;
+        text-align: center;
+        box-shadow: var(--shadow-lg);
+        animation: scaleIn 0.3s ease;
+    }
+    
+    .form-feedback-icon {
+        font-size: 3rem;
+        color: var(--walkin-accent);
+        margin-bottom: 1rem;
+    }
+    
+    .form-feedback-title {
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        color: var(--walkin-ink);
+    }
+    
+    .form-feedback-message {
+        color: var(--walkin-muted);
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-feedback-spinner {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        border: 5px solid var(--walkin-accent-soft);
+        border-top-color: var(--walkin-accent);
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1.5rem;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes scaleIn {
+        from { opacity: 0; transform: scale(0.9); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    .form-section {
+        animation: fadeIn 0.5s ease forwards;
+    }
+
+    .preview-item {
+        animation: scaleIn 0.3s ease forwards;
+    }
+
+    /* Field validation checkmarks */
+    .form-group {
+        position: relative;
+    }
+    
+    .field-valid-indicator {
+        display: none !important;
+    }
+    
+    .field-valid-indicator.show {
+        display: none !important;
+    }
+    
+    .form-control.is-valid,
+    .form-select.is-valid {
+        border-color: #43A047;
+        background-color: #E8F5E9;
+        box-shadow: 0 0 0 0.18rem rgba(46, 125, 50, 0.08);
+    }
+
+    .form-control.is-valid {
+        padding-right: 2.8rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.5 8.1L6.5 11L12.5 5' stroke='%232E7D32' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.95rem center;
+        background-size: 16px 16px;
+    }
+
+    .form-select.is-valid {
+        padding-right: 4.8rem;
+        background-image:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none'%3E%3Cpath d='M3 7.25L5.6 9.85L11 4.45' stroke='%232E7D32' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none'%3E%3Cpath d='M3 5.25L7 9.25L11 5.25' stroke='%2364758b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat, no-repeat;
+        background-position: right 0.9rem center, right 2.45rem center;
+        background-size: 14px 14px, 14px 14px;
+    }
+
+    .form-control.is-invalid,
+    .form-select.is-invalid {
+        border-color: var(--danger-color);
+        background-image: none;
+    }
+    
+    @keyframes validationConfirm {
+        0% {
+            opacity: 0;
+            transform: translateY(-50%) scale(0.9);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(-50%) scale(1);
+        }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .page-intro,
+        .field-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .card-body {
+            padding: 1rem;
+        }
+        
+        .form-section {
+            padding: 0.95rem;
+        }
+
+        .machine-form-shell .page-content-card__header,
+        .machine-form-shell__body {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        .form-steps {
+            padding: 0.9rem 0.75rem 0.2rem;
+        }
+        
+        .image-preview-container {
+            justify-content: center;
+        }
+        
+        .action-buttons {
+            flex-direction: column-reverse;
+            gap: 1rem;
+        }
+        
+        .action-buttons .btn {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system machine-form-page">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas {% if is_dryer_setup_flow %}fa-wind{% elif is_ricemill_pricing_flow %}fa-bowl-rice{% else %}fa-tractor{% endif %}"></i> {% if is_dryer_setup_flow %}Dryer Management{% elif is_ricemill_pricing_flow %}Rice Mill Service{% else %}Equipment Management{% endif %}</span>
+            <h1 class="app-page__title">{{ action }} {% if is_dryer_setup_flow %}{% if dryer_type_is_locked %}{{ dryer_setup_defaults.label|default:"Dryer Unit" }}{% else %}Dryer Unit{% endif %}{% elif is_ricemill_pricing_flow %}Rice Mill Pricing{% else %}Machine{% endif %}</h1>
+            <p class="app-page__subtitle">{% if is_dryer_setup_flow %}Set up the dryer unit name, type, pricing, and status.{% elif is_ricemill_pricing_flow %}Update the rice mill pricing and service settings.{% elif is_rice_mill_machine_form %}Update the rice mill profile and pricing setup.{% else %}Create or update the machine profile, pricing setup, and gallery details.{% endif %}</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% if is_dryer_setup_flow %}{% url 'machines:dryer_rental_list' %}{% elif is_ricemill_pricing_flow %}{% url 'machines:ricemill_appointment_list' %}{% else %}{% url 'machines:machine_list' %}{% endif %}" class="btn btn-outline-secondary app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>{% if is_dryer_setup_flow %}Back to Dryer Services{% elif is_ricemill_pricing_flow %}Back to Rice Mill Service{% else %}Back{% endif %}
+            </a>
+        </div>
+    </section>
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% if is_dryer_setup_flow %}{% url 'machines:dryer_rental_list' %}{% elif is_ricemill_pricing_flow %}{% url 'machines:ricemill_appointment_list' %}{% else %}{% url 'machines:machine_list' %}{% endif %}">{% if is_dryer_setup_flow %}Dryer Services{% elif is_ricemill_pricing_flow %}Rice Mill Service{% else %}Machines{% endif %}</a></li>
+            <li class="breadcrumb-item active">{{ action }} {% if is_dryer_setup_flow %}{% if dryer_type_is_locked %}{{ dryer_setup_defaults.label|default:"Dryer Unit" }}{% else %}Dryer Unit{% endif %}{% elif is_ricemill_pricing_flow %}Rice Mill Pricing{% else %}Machine{% endif %}</li>
+        </ol>
+    </nav>
+
+    <section class="page-content-card machine-form-shell">
+        <div class="page-content-card__header">
+            <div>
+                <h2 class="page-content-card__title">{{ action }} {% if is_dryer_setup_flow %}{% if dryer_type_is_locked %}{{ dryer_setup_defaults.label|default:"Dryer Service" }} Setup{% else %}Dryer Service Setup{% endif %}{% elif is_ricemill_pricing_flow %}Rice Mill Pricing{% else %}Machine Profile{% endif %}</h2>
+                <p class="page-content-card__text">{% if is_dryer_setup_flow %}Fill in the dryer details, set the pricing type and rate, then save.{% elif is_ricemill_pricing_flow %}Manage the rice mill pricing and service setup.{% elif is_rice_mill_machine_form %}Manage the rice mill details and pricing.{% else %}Manage machine details, pricing, payment options, and gallery images.{% endif %}</p>
+            </div>
+        </div>
+        <div class="machine-form-shell__body">
+                    {% if is_dryer_setup_flow and not dryer_type_is_locked %}
+                    <div class="field-grid">
+                        <a href="{% url 'machines:machine_create' %}?service=dryer&machine_type=flatbed_dryer" class="field-card text-decoration-none">
+                            <label class="form-label">Flatbed Dryer</label>
+                            <span class="field-help">Hourly pricing. Suitable for bulk grain drying.</span>
+                        </a>
+                        <a href="{% url 'machines:machine_create' %}?service=dryer&machine_type=solar_dryer" class="field-card text-decoration-none">
+                            <label class="form-label">Solar Dryer</label>
+                            <span class="field-help">Per sack pricing, e.g. PHP 35/sack.</span>
+                        </a>
+                        <a href="{% url 'machines:machine_create' %}?service=dryer&machine_type=circulating_dryer" class="field-card text-decoration-none">
+                            <label class="form-label">Circulating Dryer</label>
+                            <span class="field-help">Managed dryer pricing for circulating units.</span>
+                        </a>
+                    </div>
+                    {% else %}
+                    <form method="post" enctype="multipart/form-data" novalidate id="machine-form">
+                        {% csrf_token %}
+                        {% if not show_machine_type_field %}
+                        {{ form.machine_type }}
+                        {% endif %}
+                        {% if skip_image_upload_step %}
+                        <div style="display: none;" id="hidden-formset">
+                            {{ formset.management_form }}
+                            {% for form in formset.forms %}
+                                <div class="hidden-form-row">
+                                    {{ form.id }}
+                                    {{ form.image }}
+                                    {{ form.caption }}
+                                    {{ form.is_primary }}
+                                    {% if form.instance.pk %}{{ form.DELETE }}{% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        {% if is_dryer_setup_flow and dryer_type_is_locked %}
+                        <div class="page-intro mb-4">
+                            <div class="intro-panel">
+                                <span class="dryer-focus-pill"><i class="fas fa-wind"></i> Dedicated Dryer Setup</span>
+                                <h2>{{ dryer_setup_defaults.label|default:"Dryer Unit" }} Setup</h2>
+                                <p>{{ dryer_setup_defaults.guidance }}</p>
+                                {% if dryer_setup_defaults.machine_type == 'solar_dryer' %}
+                                <div class="tips-box mt-3 mb-0">
+                                    <h6><i class="fas fa-sun"></i>Solar dryer tip</h6>
+                                    <ul>
+                                        <li>Use Per Sack when the drying fee depends on the number of sacks handled.</li>
+                                        <li>Use the description to note sunlight limits, expected turnaround, or special handling reminders.</li>
+                                    </ul>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="summary-panel">
+                                <p>Setup Snapshot</p>
+                                <div class="summary-list">
+                                    <div class="summary-item">
+                                        <i class="fas fa-layer-group"></i>
+                                        <div>
+                                            <strong>{{ dryer_setup_defaults.label|default:"Dryer Unit" }}</strong><br>
+                                            <span class="field-help">This page is focused only on the selected dryer service.</span>
+                                        </div>
+                                    </div>
+                                    <div class="summary-item">
+                                        <i class="fas fa-tags"></i>
+                                        <div>
+                                            <strong>
+                                                {% if dryer_setup_defaults.default_pricing_type == 'per_sack' %}
+                                                Per Sack
+                                                {% else %}
+                                                Per Hour
+                                                {% endif %}
+                                            </strong><br>
+                                            <span class="field-help">Recommended starting pricing mode for this dryer type. Use By Hour for managed dryer sessions or Per Sack for sack-based drying service.</span>
+                                        </div>
+                                    </div>
+                                    <div class="summary-item">
+                                        <i class="fas fa-cash-register"></i>
+                                        <div>
+                                            <strong>Over-the-counter payment</strong><br>
+                                            <span class="field-help">Dryer bookings in this setup use in-person payment and immediate settlement.</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="form-section" id="step-1">
+                            <h5><i class="fas {% if is_dryer_setup_flow %}fa-wind{% else %}fa-info-circle{% endif %}"></i>{% if is_dryer_setup_flow %}Dryer Setup Details{% else %}Machine Details{% endif %}</h5>
+
+                            {% if form.non_field_errors %}
+                                <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                            {% endif %}
+
+                            <div class="detail-group">
+                                <h5><i class="fas {% if is_dryer_setup_flow %}fa-temperature-high{% else %}fa-tractor{% endif %}"></i>{% if is_dryer_setup_flow %}Dryer Profile{% else %}Basic Information{% endif %}</h5>
+                                <p class="section-note">{% if is_dryer_setup_flow %}Capture the dryer name, visible description, and booking status that members and admins will see in Dryer Services.{% else %}These details are shown in the machine directory and help farmers identify the equipment.{% endif %}</p>
+                                <div class="field-grid{% if not show_machine_type_field %} field-grid--single{% endif %}">
+                                    <div class="field-card form-group" id="div_id_name">
+                                        <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+                                        {{ form.name }}
+                                        {% if form.name.errors %}{{ form.name.errors }}{% endif %}
+                                    </div>
+                                    {% if show_machine_type_field %}
+                                    <div class="field-card form-group" id="div_id_machine_type">
+                                        <label class="form-label" for="{{ form.machine_type.id_for_label }}">{{ form.machine_type.label }}</label>
+                                        {{ form.machine_type }}
+                                        {% if form.machine_type.errors %}{{ form.machine_type.errors }}{% endif %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="field-grid field-grid--single mt-3">
+                                    <div class="field-card form-group" id="div_id_description">
+                                        <label class="form-label" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+                                        {{ form.description }}
+                                        {% if form.description.errors %}{{ form.description.errors }}{% endif %}
+                                        <span class="field-help">{% if is_dryer_setup_flow %}Describe the dryer capacity, ideal use, operating notes, or any admin instructions members should know before booking.{% else %}Include the machine condition, main use, capacity, or other details farmers need before renting.{% endif %}</span>
+                                    </div>
+                                </div>
+                                <div class="field-grid mt-3">
+                                    <div class="field-card form-group" id="div_id_status">
+                                        <label class="form-label" for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+                                        {{ form.status }}
+                                        {% if form.status.errors %}{{ form.status.errors }}{% endif %}
+                                        <span class="field-help">{% if is_dryer_setup_flow %}Use Available when the dryer can accept bookings, or switch to maintenance/rented when the unit should be blocked from new requests.{% else %}Set whether the machine is ready for booking, currently rented, or under maintenance.{% endif %}</span>
+                                    </div>
+                                </div>
+                                {% if is_dryer_setup_flow %}
+                                <details class="dryer-optional-details">
+                                    <summary>Optional admin asset records</summary>
+                                    <div class="dryer-optional-details__body">
+                                        <p class="section-note mb-3">Use these only if BUFIA wants to track manufacturer, model, or purchase history for this dryer unit.</p>
+                                        <div class="field-grid">
+                                            <div class="field-card form-group" id="div_id_brand_name">
+                                                <label class="form-label" for="{{ form.brand_name.id_for_label }}">{{ form.brand_name.label }}</label>
+                                                {{ form.brand_name }}
+                                                {% if form.brand_name.errors %}{{ form.brand_name.errors }}{% endif %}
+                                                <span class="field-help">{{ form.brand_name.help_text|default:"Optional manufacturer or brand." }}</span>
+                                            </div>
+                                            <div class="field-card form-group" id="div_id_model_name">
+                                                <label class="form-label" for="{{ form.model_name.id_for_label }}">{{ form.model_name.label }}</label>
+                                                {{ form.model_name }}
+                                                {% if form.model_name.errors %}{{ form.model_name.errors }}{% endif %}
+                                                <span class="field-help">{{ form.model_name.help_text|default:"Optional model name or identifier." }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="field-grid mt-3">
+                                            <div class="field-card form-group" id="div_id_model_year">
+                                                <label class="form-label" for="{{ form.model_year.id_for_label }}">{{ form.model_year.label }}</label>
+                                                {{ form.model_year }}
+                                                {% if form.model_year.errors %}{{ form.model_year.errors }}{% endif %}
+                                                <span class="field-help">{{ form.model_year.help_text|default:"Optional model year." }}</span>
+                                            </div>
+                                            <div class="field-card form-group" id="div_id_horsepower">
+                                                <label class="form-label" for="{{ form.horsepower.id_for_label }}">{{ form.horsepower.label }}</label>
+                                                {{ form.horsepower }}
+                                                {% if form.horsepower.errors %}{{ form.horsepower.errors }}{% endif %}
+                                                <span class="field-help">{{ form.horsepower.help_text|default:"Optional engine power rating in horsepower (HP)." }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="field-grid mt-3">
+                                            <div class="field-card form-group" id="div_id_acquisition_date">
+                                                <label class="form-label" for="{{ form.acquisition_date.id_for_label }}">{{ form.acquisition_date.label }}</label>
+                                                {{ form.acquisition_date }}
+                                                {% if form.acquisition_date.errors %}{{ form.acquisition_date.errors }}{% endif %}
+                                                <span class="field-help">{{ form.acquisition_date.help_text|default:"Record when BUFIA acquired this machine." }}</span>
+                                            </div>
+                                            <div class="field-card form-group" id="div_id_acquisition_amount">
+                                                <label class="form-label" for="{{ form.acquisition_amount.id_for_label }}">{{ form.acquisition_amount.label }}</label>
+                                                {{ form.acquisition_amount }}
+                                                {% if form.acquisition_amount.errors %}{{ form.acquisition_amount.errors }}{% endif %}
+                                                <span class="field-help">{{ form.acquisition_amount.help_text|default:"Record the purchase cost for profitability tracking." }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </details>
+                                {% else %}
+                                <div class="field-grid mt-3">
+                                    <div class="field-card form-group" id="div_id_brand_name">
+                                        <label class="form-label" for="{{ form.brand_name.id_for_label }}">{{ form.brand_name.label }}</label>
+                                        {{ form.brand_name }}
+                                        {% if form.brand_name.errors %}{{ form.brand_name.errors }}{% endif %}
+                                        <span class="field-help">{{ form.brand_name.help_text|default:"Optional manufacturer or brand." }}</span>
+                                    </div>
+                                    <div class="field-card form-group" id="div_id_model_name">
+                                        <label class="form-label" for="{{ form.model_name.id_for_label }}">{{ form.model_name.label }}</label>
+                                        {{ form.model_name }}
+                                        {% if form.model_name.errors %}{{ form.model_name.errors }}{% endif %}
+                                        <span class="field-help">{{ form.model_name.help_text|default:"Optional model name or identifier." }}</span>
+                                    </div>
+                                </div>
+                                <div class="field-grid mt-3">
+                                    <div class="field-card form-group" id="div_id_model_year">
+                                        <label class="form-label" for="{{ form.model_year.id_for_label }}">{{ form.model_year.label }}</label>
+                                        {{ form.model_year }}
+                                        {% if form.model_year.errors %}{{ form.model_year.errors }}{% endif %}
+                                        <span class="field-help">{{ form.model_year.help_text|default:"Optional model year." }}</span>
+                                    </div>
+                                    <div class="field-card form-group" id="div_id_horsepower">
+                                        <label class="form-label" for="{{ form.horsepower.id_for_label }}">{{ form.horsepower.label }}</label>
+                                        {{ form.horsepower }}
+                                        {% if form.horsepower.errors %}{{ form.horsepower.errors }}{% endif %}
+                                        <span class="field-help">{{ form.horsepower.help_text|default:"Optional engine power rating in horsepower (HP)." }}</span>
+                                    </div>
+                                </div>
+                                <div class="field-grid mt-3">
+                                    <div class="field-card form-group" id="div_id_acquisition_date">
+                                        <label class="form-label" for="{{ form.acquisition_date.id_for_label }}">{{ form.acquisition_date.label }}</label>
+                                        {{ form.acquisition_date }}
+                                        {% if form.acquisition_date.errors %}{{ form.acquisition_date.errors }}{% endif %}
+                                        <span class="field-help">{{ form.acquisition_date.help_text|default:"Record when BUFIA acquired this machine." }}</span>
+                                    </div>
+                                    <div class="field-card form-group" id="div_id_acquisition_amount">
+                                        <label class="form-label" for="{{ form.acquisition_amount.id_for_label }}">{{ form.acquisition_amount.label }}</label>
+                                        {{ form.acquisition_amount }}
+                                        {% if form.acquisition_amount.errors %}{{ form.acquisition_amount.errors }}{% endif %}
+                                        <span class="field-help">{{ form.acquisition_amount.help_text|default:"Record the purchase cost for profitability tracking." }}</span>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="detail-group mb-0">
+                                <h5><i class="fas fa-money-check-dollar"></i>{% if is_dryer_setup_flow %}Dryer Pricing and Availability{% else %}Pricing and Payment Setup{% endif %}</h5>
+                                <p class="section-note">
+                                    {% if is_dryer_setup_flow %}
+                                    Save how this dryer is charged and how it appears for booking. This dedicated dryer setup uses immediate over-the-counter settlement.
+                                    {% elif is_ricemill_pricing_flow %}
+                                    Configure the rice mill service pricing. Rice mill uses immediate cash payment only.
+                                    {% else %}
+                                    Configure how this machine will be settled: regular cash rate or non-cash payment after harvest.
+                                    {% endif %}
+                                </p>
+                                <div class="field-grid">
+                                    <div class="field-card form-group" id="div_id_rental_price_type">
+                                        <label class="form-label" for="{{ form.rental_price_type.id_for_label }}">{{ form.rental_price_type.label }}</label>
+                                        {{ form.rental_price_type }}
+                                        {% if form.rental_price_type.errors %}{{ form.rental_price_type.errors }}{% endif %}
+                                    </div>
+                                    <div class="field-card form-group" id="div_id_settlement_type">
+                                        <label class="form-label" for="{{ form.settlement_type.id_for_label }}">{{ form.settlement_type.label }}</label>
+                                        {{ form.settlement_type }}
+                                        {% if form.settlement_type.errors %}{{ form.settlement_type.errors }}{% endif %}
+                                    </div>
+                                </div>
+                                <div class="field-grid mt-3" id="dryer_configuration_row">
+                                    <div class="field-card form-group" id="div_id_dryer_service_type">
+                                        <label class="form-label" for="{{ form.dryer_service_type.id_for_label }}">{{ form.dryer_service_type.label }}</label>
+                                        {{ form.dryer_service_type }}
+                                        {% if form.dryer_service_type.errors %}{{ form.dryer_service_type.errors }}{% endif %}
+                                        <span class="field-help">{{ form.dryer_service_type.help_text }}</span>
+                                    </div>
+                                    <div class="field-card form-group" id="div_id_dryer_pricing_type">
+                                        <label class="form-label" for="{{ form.dryer_pricing_type.id_for_label }}">{{ form.dryer_pricing_type.label }}</label>
+                                        {{ form.dryer_pricing_type }}
+                                        {% if form.dryer_pricing_type.errors %}{{ form.dryer_pricing_type.errors }}{% endif %}
+                                        <span class="field-help">{{ form.dryer_pricing_type.help_text }}</span>
+                                    </div>
+                                    <div class="field-card form-group" id="div_id_dryer_hourly_rate">
+                                        <label class="form-label" for="{{ form.dryer_hourly_rate.id_for_label }}">{{ form.dryer_hourly_rate.label }}</label>
+                                        {{ form.dryer_hourly_rate }}
+                                        {% if form.dryer_hourly_rate.errors %}{{ form.dryer_hourly_rate.errors }}{% endif %}
+                                        <span class="field-help">{{ form.dryer_hourly_rate.help_text }}</span>
+                                    </div>
+                                </div>
+                                <div class="field-grid mt-3" id="dryer_capacity_row">
+                                    <div class="field-card form-group" id="div_id_flatbed_max_sack_capacity">
+                                        <label class="form-label" for="{{ form.flatbed_max_sack_capacity.id_for_label }}">{{ form.flatbed_max_sack_capacity.label }}</label>
+                                        {{ form.flatbed_max_sack_capacity }}
+                                        {% if form.flatbed_max_sack_capacity.errors %}{{ form.flatbed_max_sack_capacity.errors }}{% endif %}
+                                        <span class="field-help">{{ form.flatbed_max_sack_capacity.help_text }}</span>
+                                    </div>
+                                </div>
+                                <div class="field-grid field-grid--single mt-3" id="dryer_until_dried_note">
+                                    <div class="field-card">
+                                        <label class="form-label">Until Dried Pricing</label>
+                                        <span class="field-help">This dryer will accept service requests without an upfront amount. The final cost will be recorded after the drying process is completed.</span>
+                                    </div>
+                                </div>
+                                <div class="field-grid field-grid--single mt-3" id="dryer_per_sack_note">
+                                    <div class="field-card">
+                                        <label class="form-label">Per Sack Pricing</label>
+                                        <span class="field-help">Use this for solar dryers when drying service is charged by rice grain sacks instead of by hour.</span>
+                                    </div>
+                                </div>
+                                <div class="field-grid mt-3">
+                                    <div class="field-card form-group" id="div_id_current_price">
+                                        <label class="form-label" for="{{ form.current_price.id_for_label }}">{{ form.current_price.label }}</label>
+                                        {{ form.current_price }}
+                                        {% if form.current_price.errors %}{{ form.current_price.errors }}{% endif %}
+                                        <span class="field-help">{{ form.current_price.help_text|default:"Enter the cash rental amount." }}</span>
+                                    </div>
+                                    <div class="field-card form-group" id="div_id_pricing_unit">
+                                        <label class="form-label" for="{{ form.pricing_unit.id_for_label }}">{{ form.pricing_unit.label }}</label>
+                                        {{ form.pricing_unit }}
+                                        {% if form.pricing_unit.errors %}{{ form.pricing_unit.errors }}{% endif %}
+                                        <span class="field-help">{{ form.pricing_unit.help_text|default:"Select whether the price is billed per hectare, per day, or another unit." }}</span>
+                                    </div>
+                                </div>
+                                <div class="field-grid field-grid--single mt-3" id="pricing_examples_row">
+                                    <div class="field-card">
+                                        <label class="form-label">Pricing Example</label>
+                                        <span class="field-help">{% if is_dryer_setup_flow %}For flatbed and circulating dryers, enter the hourly amount. For solar dryers, switch to Per Sack and enter the rate per sack.{% else %}Example: enter `4000.00` and choose `Per Hectare`, or enter `1500.00` and choose `Per Day`. For non-cash payment, the share ratio will be used instead of a cash price.{% endif %}</span>
+                                    </div>
+                                </div>
+                                <div class="field-grid mt-3">
+                                    <div class="field-card form-group" id="div_id_in_kind_farmer_share">
+                                        <label class="form-label" for="{{ form.in_kind_farmer_share.id_for_label }}">{{ form.in_kind_farmer_share.label }}</label>
+                                        {{ form.in_kind_farmer_share }}
+                                        {% if form.in_kind_farmer_share.errors %}{{ form.in_kind_farmer_share.errors }}{% endif %}
+                                        <span class="field-help">Example: `9` means farmer keeps 9 shares.</span>
+                                    </div>
+                                    <div class="field-card form-group" id="div_id_in_kind_organization_share">
+                                        <label class="form-label" for="{{ form.in_kind_organization_share.id_for_label }}">{{ form.in_kind_organization_share.label }}</label>
+                                        {{ form.in_kind_organization_share }}
+                                        {% if form.in_kind_organization_share.errors %}{{ form.in_kind_organization_share.errors }}{% endif %}
+                                        <span class="field-help">Example: `1` means BUFIA receives 1 share.</span>
+                                    </div>
+                                </div>
+                                <div class="checkbox-stack mt-3">
+                                    <label class="payment-option form-group" id="div_id_allow_online_payment" for="{{ form.allow_online_payment.id_for_label }}">
+                                        {{ form.allow_online_payment }}
+                                        <span class="payment-option__body">
+                                            <span class="payment-option__copy">
+                                                <strong>{{ form.allow_online_payment.label }}</strong>
+                                                <small>Let renters pay online when this machine uses cash pricing.</small>
+                                            </span>
+                                            <span class="payment-option__switch" aria-hidden="true"></span>
+                                        </span>
+                                    </label>
+                                    <label class="payment-option form-group" id="div_id_allow_face_to_face_payment" for="{{ form.allow_face_to_face_payment.id_for_label }}">
+                                        {{ form.allow_face_to_face_payment }}
+                                        <span class="payment-option__body">
+                                            <span class="payment-option__copy">
+                                                <strong>{{ form.allow_face_to_face_payment.label }}</strong>
+                                                <small>Allow office or in-person payment for this machine.</small>
+                                            </span>
+                                            <span class="payment-option__switch" aria-hidden="true"></span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+                        
+                            <div class="d-flex justify-content-end mt-4">
+                                <button type="button" class="btn btn-primary next-step">
+                                    {% if skip_image_upload_step %}Continue to Review{% else %}Continue to Images{% endif %} <i class="fas fa-arrow-right ms-2"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        {% if not skip_image_upload_step %}
+                        <div class="form-section" id="step-2" style="display: none;">
+                            <h5><i class="fas fa-images"></i>Machine Images (Maximum 3)</h5>
+                        
+                        <!-- Tip for image deletion -->
+                        <div class="alert alert-info mt-2" role="alert">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Tip:</strong> To delete an image, click the X button on the top-left corner of the image. The image will be removed from view and deleted when you save the form.
+                        </div>
+                        {% if formset.non_form_errors %}
+                        <div class="alert alert-danger mt-2">
+                            {{ formset.non_form_errors }}
+                        </div>
+                        {% endif %}
+                        {% for image_form in formset.forms %}
+                            {% if image_form.errors %}
+                            <div class="alert alert-danger mt-2">
+                                {{ image_form.errors }}
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        <!-- Hidden formset for backend processing -->
+                        <div style="display: none;" id="hidden-formset">
+                            {{ formset.management_form }}
+                        </div>
+                        <div id="generated-formset-fields" style="display: none;"></div>
+                        <div id="new-image-metadata" style="display: none;"></div>
+                        
+                        <!-- Custom file upload area -->
+                        <div id="file-drop-area">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Drag & drop images here or click to browse</p>
+                            <input type="file" id="file-input" name="uploaded_images" accept="image/*" multiple style="display: none;">
+                            <button type="button" id="browse-button" class="btn btn-outline-primary">
+                                <i class="fas fa-folder-open"></i>Browse Files
+                            </button>
+                            <p class="mt-2 text-muted small">Accepted formats: JPG, JPEG, PNG, GIF, JFIF (max 5MB each)</p>
+                        </div>
+                        
+                        <!-- Image counter -->
+                            <div id="image-counter"><i class="fas fa-image"></i>0 of 3 images selected</div>
+                        
+                        <!-- Image preview area -->
+                        <div class="image-preview-container" id="image-preview-container">
+                            <!-- Existing images will be displayed here -->
+                            {% for form in formset.forms %}
+                                {% if form.instance.pk and form.instance.get_image_url %}
+                                    <div class="preview-item {% if form.instance.is_primary %}primary-image{% endif %}" 
+                                         data-index="{{ form.instance.pk }}"
+                                         data-image-id="{{ form.instance.pk }}"
+                                         data-existing-image="true">
+                                    <input type="checkbox" class="primary-checkbox" 
+                                           {% if form.instance.is_primary %}checked{% endif %}>
+                                    <button type="button" class="remove-image">&times;</button>
+                                    <img src="{{ form.instance.get_image_url }}" alt="Preview">
+                                    <input type="text" class="caption-input form-control" 
+                                           placeholder="Caption" value="{{ form.instance.caption }}">
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        
+                        <!-- Hidden container for deleted image fields -->
+                        <div id="deleted-images-container" style="display: none;"></div>
+                        
+                        <div class="d-flex justify-content-between mt-4">
+                                <button type="button" class="btn btn-outline-secondary prev-step">
+                                    <i class="fas fa-arrow-left me-2"></i> Back
+                                </button>
+                                <button type="button" class="btn btn-primary next-step">
+                                    Review & Submit <i class="fas fa-arrow-right ms-2"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="form-section" id="step-3" style="display: none;">
+                            <h5><i class="fas fa-check-circle"></i>Review & Submit</h5>
+                            
+                            <div class="row">
+                                <div class="{% if skip_image_upload_step %}col-12{% else %}col-md-6{% endif %}">
+                                    <div class="card mb-3">
+                                        <div class="card-header">
+                                            <h6 class="mb-0">{% if is_dryer_setup_flow %}Dryer Setup Summary{% else %}Machine Details{% endif %}</h6>
+                                        </div>
+                                        <div class="card-body" id="review-details">
+                                            <!-- Details will be filled by JavaScript -->
+                                        </div>
+                                    </div>
+                                </div>
+                                {% if not skip_image_upload_step %}
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h6 class="mb-0">Images</h6>
+                                        </div>
+                                        <div class="card-body" id="review-images">
+                                            <!-- Images will be filled by JavaScript -->
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="d-flex justify-content-between mt-4">
+                                <button type="button" class="btn btn-outline-secondary prev-step">
+                                    <i class="fas fa-arrow-left me-2"></i> Back
+                                </button>
+                            <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-2"></i> Save Machine
+                            </button>
+                            </div>
+                        </div>
+                    </form>
+                    {% endif %}
+        </div>
+    </section>
+</div>
+
+<!-- Form Submission Feedback -->
+<div class="form-feedback" id="form-feedback">
+    <div class="form-feedback-content">
+        <div class="form-feedback-spinner"></div>
+        <h4 class="form-feedback-title">Saving Machine</h4>
+        <p class="form-feedback-message">Please wait while we process your information...</p>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        function logImageProcessing() {}
+
+        const initialImages = document.querySelectorAll('#image-preview-container .preview-item');
+        
+        initialImages.forEach((item, index) => {
+            const imageId = item.getAttribute('data-image-id');
+            if (imageId) {
+                logImageProcessing(`Image ${index+1}: ID=${imageId}, Primary=${item.querySelector('.primary-checkbox')?.checked}`);
+            }
+        });
+        
+        const form = document.getElementById('machine-form');
+        if (!form) {
+            return;
+        }
+        const fileInput = document.getElementById('file-input');
+        const browseButton = document.getElementById('browse-button');
+        const dropArea = document.getElementById('file-drop-area');
+        const previewContainer = document.getElementById('image-preview-container');
+        const imageCounter = document.getElementById('image-counter');
+        const maxImages = 3;
+        const hasImageStep = Boolean(document.getElementById('step-2'));
+        const imageStepIndex = hasImageStep ? 1 : -1;
+        
+        // Step navigation
+        const steps = document.querySelectorAll('.step');
+        const formSections = document.querySelectorAll('.form-section');
+        const nextButtons = document.querySelectorAll('.next-step');
+        const prevButtons = document.querySelectorAll('.prev-step');
+        let currentStep = 0;
+
+        // Initialize existing images with the correct data attributes
+        const existingImages = document.querySelectorAll('#image-preview-container .preview-item');
+        console.log(`Found ${existingImages.length} existing images to initialize`);
+        
+        existingImages.forEach((item, index) => {
+            const imageId = item.getAttribute('data-index');
+            if (imageId) {
+                // Ensure we set the right data attributes for existing images
+                item.dataset.imageId = imageId;
+                item.dataset.existingImage = 'true';
+                console.log(`Initialized existing image with ID: ${imageId}`);
+                
+                // Set up event handlers for existing images
+                const removeButton = item.querySelector('.remove-image');
+                if (removeButton) {
+                    removeButton.addEventListener('click', function() {
+                        logImageProcessing(`Removing image ${imageId} from display`);
+                        
+                        // Store the original index for later reference
+                        const originalIndex = index;
+                        
+                        // Create a container for this deleted image's fields
+                        const deletedImageFields = document.createElement('div');
+                        deletedImageFields.className = 'deleted-image-fields';
+                        deletedImageFields.dataset.imageId = imageId;
+                        deletedImageFields.dataset.originalIndex = originalIndex;
+                        
+                        // Important: Use form- prefix since that's what Django expects
+                        // Create a hidden DELETE field that will be included in the form submission
+                        const hiddenDeleteField = document.createElement('input');
+                        hiddenDeleteField.type = 'hidden';
+                        hiddenDeleteField.name = `form-${originalIndex}-DELETE`;
+                        hiddenDeleteField.value = 'on';
+                        deletedImageFields.appendChild(hiddenDeleteField);
+                        
+                        // Create a hidden ID field to identify which image to delete
+                        const hiddenIdField = document.createElement('input');
+                        hiddenIdField.type = 'hidden';
+                        hiddenIdField.name = `form-${originalIndex}-id`;
+                        hiddenIdField.value = imageId;
+                        deletedImageFields.appendChild(hiddenIdField);
+                        
+                        // Add fields to the hidden container
+                        const deletedImagesContainer = document.getElementById('deleted-images-container');
+                        if (deletedImagesContainer) {
+                            deletedImagesContainer.appendChild(deletedImageFields);
+                        }
+                        
+                        // Log for debugging
+                        logImageProcessing(`Added DELETE fields for image ${imageId} with form index ${originalIndex}`);
+                        
+                        // Mark as deleted instead of removing from DOM
+                        item.classList.add('deleted');
+                        
+                        // Add visual indicator that the image will be deleted
+                        const deletionMessage = document.createElement('div');
+                        deletionMessage.className = 'deletion-message';
+                        deletionMessage.innerHTML = '<span class="badge bg-danger">Will be deleted</span>';
+                        deletionMessage.style.position = 'absolute';
+                        deletionMessage.style.top = '50%';
+                        deletionMessage.style.left = '50%';
+                        deletionMessage.style.transform = 'translate(-50%, -50%)';
+                        deletionMessage.style.zIndex = '5';
+                        deletionMessage.style.pointerEvents = 'none';
+                        item.appendChild(deletionMessage);
+                        
+                        // Apply deleted styling
+                        item.style.opacity = '0.5';
+                        item.style.position = 'relative';
+                        
+                        // Add a semi-transparent overlay
+                        const overlay = document.createElement('div');
+                        overlay.style.position = 'absolute';
+                        overlay.style.top = '0';
+                        overlay.style.left = '0';
+                        overlay.style.width = '100%';
+                        overlay.style.height = '100%';
+                        overlay.style.backgroundColor = 'rgba(255, 0, 0, 0.1)';
+                        overlay.style.zIndex = '2';
+                        item.appendChild(overlay);
+                        
+                        updateImageCounter();
+                        ensureActivePrimaryImage();
+                        syncSelectedFiles();
+                        
+                        // Log remaining images
+                        const remainingImages = document.querySelectorAll('.preview-item:not(.deleted)').length;
+                        logImageProcessing(`Remaining non-deleted images: ${remainingImages}`);
+                    });
+                }
+                
+                const primaryCheckbox = item.querySelector('.primary-checkbox');
+                if (primaryCheckbox) {
+                    primaryCheckbox.addEventListener('change', function() {
+                        if (this.checked) {
+                            // Uncheck all other primary checkboxes
+                            document.querySelectorAll('.primary-checkbox').forEach(checkbox => {
+                                if (checkbox !== this) checkbox.checked = false;
+                            });
+                            updatePrimaryClass();
+                        }
+                    });
+                }
+            }
+        });
+        
+        // Show the first step
+        formSections[currentStep].style.display = 'block';
+        if (steps[currentStep]) {
+            steps[currentStep].classList.add('active');
+        }
+        
+        // Next step button handlers
+        nextButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Simple validation for demo purposes
+                if (currentStep === 0) {
+                    // Validate first step (machine details)
+                    const nameInput = document.querySelector('#id_name');
+                    if (!nameInput.value) {
+                        showNotification('Please enter a machine name', 'warning');
+                        nameInput.focus();
+                        return;
+                    }
+                }
+                
+                // If on image step, validate at least one image
+                if (currentStep === imageStepIndex) {
+                    // Get all preview items (excluding deleted ones)
+                    const images = document.querySelectorAll('.preview-item:not(.deleted)');
+                    
+                    if (images.length === 0) {
+                        showNotification('Please upload at least one image', 'warning');
+                        return;
+                    }
+                    
+                    // Check if any image is marked as primary
+                    const hasPrimary = Array.from(images).some(item => 
+                        item.querySelector('.primary-checkbox') && 
+                        item.querySelector('.primary-checkbox').checked
+                    );
+                    
+                    // If no primary image is set, set the first one as primary
+                    if (!hasPrimary && images.length > 0) {
+                        images[0].querySelector('.primary-checkbox').checked = true;
+                        updatePrimaryClass();
+                    }
+                    
+                    // Fill review section
+                    populateReviewSection();
+                }
+                
+                if (currentStep === 0 && !hasImageStep) {
+                    populateReviewSection();
+                }
+                
+                // Hide current step
+                formSections[currentStep].style.display = 'none';
+                if (steps[currentStep]) {
+                    steps[currentStep].classList.remove('active');
+                    steps[currentStep].classList.add('completed');
+                }
+                
+                // Show next step
+                currentStep++;
+                formSections[currentStep].style.display = 'block';
+                if (steps[currentStep]) {
+                    steps[currentStep].classList.add('active');
+                }
+                
+                // Scroll to top of form
+                form.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+        
+        // Previous step button handlers
+        prevButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Hide current step
+                formSections[currentStep].style.display = 'none';
+                if (steps[currentStep]) {
+                    steps[currentStep].classList.remove('active');
+                }
+                
+                // Show previous step
+                currentStep--;
+                formSections[currentStep].style.display = 'block';
+                if (steps[currentStep]) {
+                    steps[currentStep].classList.add('active');
+                    steps[currentStep].classList.remove('completed');
+                }
+                
+                // Scroll to top of form
+                form.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        // IN-KIND setup rule: hide cash payment options and force After Harvest settlement
+        const rentalPriceTypeSelect = document.querySelector('#id_rental_price_type');
+        const machineTypeSelect = document.querySelector('#id_machine_type');
+        const rentalPriceTypeGroup = document.querySelector('#div_id_rental_price_type');
+        const settlementTypeGroup = document.querySelector('#div_id_settlement_type');
+        const currentPriceGroup = document.querySelector('#div_id_current_price');
+        const pricingUnitGroup = document.querySelector('#div_id_pricing_unit');
+        const pricingExamplesRow = document.querySelector('#pricing_examples_row');
+        const onlinePaymentGroup = document.querySelector('#div_id_allow_online_payment');
+        const faceToFaceGroup = document.querySelector('#div_id_allow_face_to_face_payment');
+        const inKindFarmerGroup = document.querySelector('#div_id_in_kind_farmer_share');
+        const inKindOrgGroup = document.querySelector('#div_id_in_kind_organization_share');
+        const dryerServiceTypeGroup = document.querySelector('#div_id_dryer_service_type');
+        const dryerPricingTypeGroup = document.querySelector('#div_id_dryer_pricing_type');
+        const dryerHourlyRateGroup = document.querySelector('#div_id_dryer_hourly_rate');
+        const dryerCapacityGroup = document.querySelector('#div_id_flatbed_max_sack_capacity');
+        const dryerCapacityRow = document.querySelector('#dryer_capacity_row');
+        const dryerUntilDriedNote = document.querySelector('#dryer_until_dried_note');
+        const dryerPerSackNote = document.querySelector('#dryer_per_sack_note');
+        const settlementTypeSelect = document.querySelector('#id_settlement_type');
+        const dryerPricingTypeSelect = document.querySelector('#id_dryer_pricing_type');
+        const dryerPricingTypeInputs = document.querySelectorAll('input[name="dryer_pricing_type"]');
+        const dryerServiceTypeSelect = document.querySelector('#id_dryer_service_type');
+        const dryerHourlyRateInput = document.querySelector('#id_dryer_hourly_rate');
+        const currentPriceInput = document.querySelector('#id_current_price');
+        const currentPriceLabel = currentPriceGroup ? currentPriceGroup.querySelector('.form-label') : null;
+        const currentPriceHelp = currentPriceGroup ? currentPriceGroup.querySelector('.field-help') : null;
+        const pricingUnitSelect = document.querySelector('#id_pricing_unit');
+        const onlinePaymentInput = document.querySelector('#id_allow_online_payment');
+        const faceToFaceInput = document.querySelector('#id_allow_face_to_face_payment');
+        const dryerMachineTypes = {
+            flatbed_dryer: 'flatbed',
+            solar_dryer: 'solar',
+            circulating_dryer: 'circulating'
+        };
+        const machineTypeLabels = {
+            rice_mill: 'Rice Mill',
+            tractor_4wd: '4-Wheel Drive Tractor',
+            hand_tractor: 'Hand Tractor',
+            transplanter_walking: 'Walk-behind Transplanter',
+            transplanter_riding: 'Riding Type Transplanter',
+            precision_seeder: 'Precision Seeder',
+            harvester: 'Harvester',
+            thresher: 'Thresher',
+            flatbed_dryer: 'Flatbed Dryer',
+            solar_dryer: 'Solar Dryer',
+            circulating_dryer: 'Circulating Dryer',
+            other: 'Other'
+        };
+
+        function getMachineTypeValue() {
+            return machineTypeSelect ? machineTypeSelect.value : '';
+        }
+
+        function getMachineTypeLabel() {
+            if (!machineTypeSelect) return 'Not specified';
+            if (machineTypeSelect.tagName === 'SELECT') {
+                const selectedOption = machineTypeSelect.options[machineTypeSelect.selectedIndex];
+                return selectedOption ? selectedOption.text : 'Not specified';
+            }
+            return machineTypeLabels[machineTypeSelect.value] || machineTypeSelect.value || 'Not specified';
+        }
+
+        function getDryerPricingTypeValue() {
+            const checkedPricingInput = document.querySelector('input[name="dryer_pricing_type"]:checked');
+            if (checkedPricingInput) {
+                return checkedPricingInput.value;
+            }
+            return dryerPricingTypeSelect ? dryerPricingTypeSelect.value : 'hourly';
+        }
+
+        function syncPaymentConfigUI() {
+            if (!rentalPriceTypeSelect) return;
+            const machineTypeValue = getMachineTypeValue();
+            const isDryer = Object.prototype.hasOwnProperty.call(dryerMachineTypes, machineTypeValue);
+            const isRiceMill = machineTypeValue === 'rice_mill';
+            const isInKind = rentalPriceTypeSelect.value === 'in_kind' && !isDryer && !isRiceMill;
+            const dryerPricingTypeValue = getDryerPricingTypeValue();
+            const isUntilDried = dryerPricingTypeValue === 'until_dried';
+            const isPerSack = dryerPricingTypeValue === 'per_sack';
+
+            if (dryerServiceTypeGroup) dryerServiceTypeGroup.style.display = 'none';
+            if (dryerPricingTypeGroup) dryerPricingTypeGroup.style.display = isDryer ? '' : 'none';
+            if (dryerHourlyRateGroup) dryerHourlyRateGroup.style.display = (isDryer && !isUntilDried && !isPerSack) ? '' : 'none';
+            if (dryerCapacityRow) dryerCapacityRow.style.display = isDryer ? '' : 'none';
+            if (dryerCapacityGroup) dryerCapacityGroup.style.display = isDryer ? '' : 'none';
+            if (dryerUntilDriedNote) dryerUntilDriedNote.style.display = (isDryer && isUntilDried) ? '' : 'none';
+            if (dryerPerSackNote) dryerPerSackNote.style.display = (isDryer && isPerSack) ? '' : 'none';
+
+            // Hide rental_price_type and settlement_type for dryers and rice mill
+            if (rentalPriceTypeGroup) rentalPriceTypeGroup.style.display = (isDryer || isRiceMill) ? 'none' : '';
+            if (settlementTypeGroup) settlementTypeGroup.style.display = (isDryer || isRiceMill) ? 'none' : '';
+            
+            if (currentPriceGroup) currentPriceGroup.style.display = (isInKind || (isDryer && !isPerSack)) ? 'none' : '';
+            if (pricingUnitGroup) pricingUnitGroup.style.display = (isDryer || isInKind) ? 'none' : '';
+            if (pricingExamplesRow) pricingExamplesRow.style.display = (isDryer || isInKind) ? 'none' : '';
+            if (onlinePaymentGroup) onlinePaymentGroup.style.display = isInKind ? 'none' : '';
+            if (faceToFaceGroup) faceToFaceGroup.style.display = isInKind ? 'none' : '';
+            if (inKindFarmerGroup) inKindFarmerGroup.style.display = isInKind ? '' : 'none';
+            if (inKindOrgGroup) inKindOrgGroup.style.display = isInKind ? '' : 'none';
+
+            if (isDryer) {
+                if (rentalPriceTypeSelect) rentalPriceTypeSelect.value = 'cash';
+                if (settlementTypeSelect) settlementTypeSelect.value = 'immediate';
+                if (pricingUnitSelect) pricingUnitSelect.value = isPerSack ? 'sack' : 'hour';
+                if (dryerServiceTypeSelect) dryerServiceTypeSelect.value = dryerMachineTypes[machineTypeValue] || 'flatbed';
+                if (isUntilDried && currentPriceInput && !currentPriceInput.value) currentPriceInput.value = '0';
+                if (currentPriceLabel) currentPriceLabel.textContent = isPerSack ? 'Rate Per Sack' : 'Rate Amount';
+                if (currentPriceHelp) {
+                    currentPriceHelp.textContent = isPerSack
+                        ? 'Enter the amount charged for each rice grain sack dried in the solar dryer.'
+                        : 'Enter the cash rental amount.';
+                }
+            } else if (isRiceMill) {
+                // Force rice mill to use cash payment and immediate settlement
+                if (rentalPriceTypeSelect) rentalPriceTypeSelect.value = 'cash';
+                if (settlementTypeSelect) settlementTypeSelect.value = 'immediate';
+            } else if (isInKind) {
+                if (onlinePaymentInput) onlinePaymentInput.checked = false;
+                if (faceToFaceInput) faceToFaceInput.checked = false;
+                if (settlementTypeSelect) settlementTypeSelect.value = 'after_harvest';
+                if (currentPriceInput && !currentPriceInput.value) currentPriceInput.value = '0';
+            } else {
+                if (currentPriceLabel) currentPriceLabel.textContent = 'Rate Amount';
+                if (currentPriceHelp) currentPriceHelp.textContent = 'Enter the cash rental amount.';
+            }
+        }
+
+        if (rentalPriceTypeSelect || machineTypeSelect || dryerPricingTypeSelect || dryerPricingTypeInputs.length) {
+            if (rentalPriceTypeSelect) rentalPriceTypeSelect.addEventListener('change', syncPaymentConfigUI);
+            if (machineTypeSelect) machineTypeSelect.addEventListener('change', syncPaymentConfigUI);
+            if (dryerPricingTypeSelect) dryerPricingTypeSelect.addEventListener('change', syncPaymentConfigUI);
+            if (dryerPricingTypeInputs.length) dryerPricingTypeInputs.forEach((input) => input.addEventListener('change', syncPaymentConfigUI));
+            syncPaymentConfigUI();
+        }
+        
+        // Populate review section
+        function populateReviewSection() {
+            const reviewDetails = document.getElementById('review-details');
+            const reviewImages = document.getElementById('review-images');
+            const isDryerSetupFlow = {% if is_dryer_setup_flow %}true{% else %}false{% endif %};
+            
+            // Get form values with null checks
+            const nameInput = document.querySelector('#id_name');
+            const descriptionInput = document.querySelector('#id_description');
+            const brandInput = document.querySelector('#id_brand_name');
+            const modelInput = document.querySelector('#id_model_name');
+            const modelYearInput = document.querySelector('#id_model_year');
+            const horsepowerInput = document.querySelector('#id_horsepower');
+            const acquisitionDateInput = document.querySelector('#id_acquisition_date');
+            const acquisitionAmountInput = document.querySelector('#id_acquisition_amount');
+            const rentalFeeInput = document.querySelector('#id_current_price');
+            const statusSelect = document.querySelector('#id_status');
+            
+            // Default values in case elements don't exist
+            const name = nameInput ? nameInput.value : 'Not specified';
+            const machineType = getMachineTypeLabel();
+            const description = descriptionInput ? descriptionInput.value : 'No description provided';
+            const brand = brandInput ? (brandInput.value || 'Not recorded') : 'Not recorded';
+            const model = modelInput ? (modelInput.value || 'Not recorded') : 'Not recorded';
+            const modelYear = modelYearInput ? (modelYearInput.value || 'Not recorded') : 'Not recorded';
+            const horsepower = horsepowerInput ? (horsepowerInput.value || 'Not recorded') : 'Not recorded';
+            const acquisitionDate = acquisitionDateInput ? (acquisitionDateInput.value || 'Not recorded') : 'Not recorded';
+            const acquisitionAmount = acquisitionAmountInput ? (acquisitionAmountInput.value || '0.00') : '0.00';
+            const rentalFee = rentalFeeInput ? rentalFeeInput.value : '0.00';
+            const pricingUnit = pricingUnitSelect && pricingUnitSelect.options[pricingUnitSelect.selectedIndex]
+                ? pricingUnitSelect.options[pricingUnitSelect.selectedIndex].text
+                : 'Per Day';
+            const status = statusSelect && statusSelect.options[statusSelect.selectedIndex]
+                ? statusSelect.options[statusSelect.selectedIndex].text
+                : 'Not specified';
+            const machineTypeValue = getMachineTypeValue();
+            const isDryer = Object.prototype.hasOwnProperty.call(dryerMachineTypes, machineTypeValue);
+            const rentalType = rentalPriceTypeSelect ? rentalPriceTypeSelect.value : 'cash';
+            const dryerServiceType = getMachineTypeLabel();
+            const selectedDryerPricingInput = document.querySelector('input[name="dryer_pricing_type"]:checked');
+            const dryerPricingType = selectedDryerPricingInput
+                ? selectedDryerPricingInput.parentElement.textContent.trim()
+                : (dryerPricingTypeSelect && dryerPricingTypeSelect.options[dryerPricingTypeSelect.selectedIndex]
+                    ? dryerPricingTypeSelect.options[dryerPricingTypeSelect.selectedIndex].text
+                    : 'Per Hour');
+            const dryerRate = dryerHourlyRateInput ? (dryerHourlyRateInput.value || '0.00') : '0.00';
+            const dryerSackRate = currentPriceInput ? (currentPriceInput.value || '0.00') : '0.00';
+            const farmerShareInput = document.querySelector('#id_in_kind_farmer_share');
+            const orgShareInput = document.querySelector('#id_in_kind_organization_share');
+            const shareRatio = `${farmerShareInput ? (farmerShareInput.value || '9') : '9'}:${orgShareInput ? (orgShareInput.value || '1') : '1'}`;
+            const pricingSummary = isDryer
+                ? (dryerPricingType === 'Until Dried'
+                    ? `${dryerServiceType} (${dryerPricingType})`
+                    : dryerPricingType === 'Per Sack'
+                        ? `${dryerServiceType} (${dryerPricingType}) - PHP ${dryerSackRate} / sack`
+                        : `${dryerServiceType} (${dryerPricingType}) - PHP ${dryerRate} / hour`)
+                : (rentalType === 'in_kind'
+                    ? 'N/A (Non-cash payment)'
+                    : `PHP ${rentalFee} (${pricingUnit})`);
+            const shareSummary = isDryer ? 'N/A' : (rentalType === 'in_kind' ? shareRatio : 'N/A');
+            
+            // Populate details
+            if (isDryerSetupFlow) {
+                const dryerRows = [
+                    ['Dryer Name', name],
+                    ['Dryer Type', machineType],
+                    ['Pricing Setup', pricingSummary],
+                    ['Payment Method', 'Over the Counter'],
+                    ['Status', status],
+                ];
+
+                if (description) {
+                    dryerRows.push([
+                        'Description',
+                        description.substring(0, 140) + (description.length > 140 ? '...' : '')
+                    ]);
+                }
+
+                if (brand !== 'Not recorded') dryerRows.push(['Brand', brand]);
+                if (model !== 'Not recorded') dryerRows.push(['Model', model]);
+                if (modelYear !== 'Not recorded') dryerRows.push(['Model Year', modelYear]);
+                if (horsepower !== 'Not recorded') dryerRows.push(['Horsepower', `${horsepower} HP`]);
+                if (acquisitionDate !== 'Not recorded') dryerRows.push(['Acquisition Date', acquisitionDate]);
+                if (acquisitionAmount !== '0.00') dryerRows.push(['Acquisition Cost', `PHP ${acquisitionAmount}`]);
+
+                reviewDetails.innerHTML = `
+                    <dl class="row mb-0">
+                        ${dryerRows.map(([label, value]) => `
+                            <dt class="col-sm-4">${label}</dt>
+                            <dd class="col-sm-8">${value}</dd>
+                        `).join('')}
+                    </dl>
+                `;
+            } else {
+                reviewDetails.innerHTML = `
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Name</dt>
+                        <dd class="col-sm-8">${name}</dd>
+                        
+                        <dt class="col-sm-4">Type</dt>
+                        <dd class="col-sm-8">${machineType}</dd>
+
+                        <dt class="col-sm-4">Brand</dt>
+                        <dd class="col-sm-8">${brand}</dd>
+
+                        <dt class="col-sm-4">Model</dt>
+                        <dd class="col-sm-8">${model}</dd>
+
+                        <dt class="col-sm-4">Model Year</dt>
+                        <dd class="col-sm-8">${modelYear}</dd>
+
+                        <dt class="col-sm-4">Horsepower</dt>
+                        <dd class="col-sm-8">${horsepower === 'Not recorded' ? horsepower : `${horsepower} HP`}</dd>
+
+                        <dt class="col-sm-4">Acquisition Date</dt>
+                        <dd class="col-sm-8">${acquisitionDate}</dd>
+
+                        <dt class="col-sm-4">Acquisition Cost</dt>
+                        <dd class="col-sm-8">PHP ${acquisitionAmount}</dd>
+                         
+                        <dt class="col-sm-4">${isDryer ? 'Dryer Setup' : 'Rental Fee'}</dt>
+                        <dd class="col-sm-8">${pricingSummary}</dd>
+                        <dt class="col-sm-4">Non-cash Payment Share</dt>
+                        <dd class="col-sm-8">${shareSummary}</dd>
+                        
+                        <dt class="col-sm-4">Status</dt>
+                        <dd class="col-sm-8">${status}</dd>
+                        
+                        <dt class="col-sm-4">Description</dt>
+                        <dd class="col-sm-8">${description ? description.substring(0, 100) + (description.length > 100 ? '...' : '') : 'No description'}</dd>
+                    </dl>
+                `;
+            }
+            
+            // Populate images - only use visible images (not deleted)
+            if (reviewImages) {
+                const images = document.querySelectorAll('.preview-item:not(.deleted)');
+                if (images.length > 0) {
+                    let imagesHtml = '<div class="row">';
+                    images.forEach(item => {
+                        const img = item.querySelector('img');
+                        const caption = item.querySelector('.caption-input').value || 'No caption';
+                        const isPrimary = item.querySelector('.primary-checkbox')?.checked || false;
+                        
+                        imagesHtml += `
+                            <div class="col-6 mb-3">
+                                <div class="card h-100 ${isPrimary ? 'border-success' : ''}">
+                                    <div class="card-img-top" style="height: 100px; overflow: hidden;">
+                                        <img src="${img.src}" class="img-fluid" style="object-fit: cover; height: 100%; width: 100%;" alt="Machine image">
+                                    </div>
+                                    <div class="card-body p-2">
+                                        <p class="card-text small mb-0">${caption}</p>
+                                        ${isPrimary ? '<span class="badge bg-success mt-1">Primary</span>' : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    imagesHtml += '</div>';
+                    reviewImages.innerHTML = imagesHtml;
+                } else {
+                    reviewImages.innerHTML = '<p class="text-muted">No images uploaded</p>';
+                }
+            }
+        }
+        
+        function updateImageCounter() {
+            if (!imageCounter || !dropArea) {
+                return;
+            }
+            // Count all preview items that aren't deleted
+            const currentCount = document.querySelectorAll('.preview-item:not(.deleted)').length;
+            
+            imageCounter.innerHTML = `<i class="fas fa-image"></i>${currentCount} of ${maxImages} images selected`;
+            
+            // Disable file input if max reached
+            if (currentCount >= maxImages) {
+                dropArea.classList.add('disabled');
+                dropArea.style.opacity = '0.5';
+            } else {
+                dropArea.classList.remove('disabled');
+                dropArea.style.opacity = '1';
+            }
+        }
+        
+        function updatePrimaryClass() {
+            if (!previewContainer) {
+                return;
+            }
+            // Remove primary-image class from all items
+            document.querySelectorAll('.preview-item:not(.deleted)').forEach(item => {
+                item.classList.remove('primary-image');
+            });
+            
+            // Add primary-image class to the item with checked primary checkbox
+            document.querySelectorAll('.preview-item:not(.deleted)').forEach(item => {
+                const checkbox = item.querySelector('.primary-checkbox');
+                if (checkbox && checkbox.checked) {
+                    item.classList.add('primary-image');
+                }
+            });
+        }
+
+        function ensureActivePrimaryImage() {
+            const activeItems = Array.from(document.querySelectorAll('.preview-item:not(.deleted)'));
+            if (activeItems.length === 0) {
+                return;
+            }
+
+            const hasPrimary = activeItems.some(item => item.querySelector('.primary-checkbox')?.checked);
+            if (!hasPrimary) {
+                const firstCheckbox = activeItems[0].querySelector('.primary-checkbox');
+                if (firstCheckbox) {
+                    firstCheckbox.checked = true;
+                }
+            }
+
+            updatePrimaryClass();
+        }
+
+        function setHiddenField(container, name, value) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+            container.appendChild(input);
+        }
+
+        function syncSelectedFiles() {
+            if (!fileInput || typeof DataTransfer === 'undefined') {
+                return;
+            }
+
+            const dataTransfer = new DataTransfer();
+            document.querySelectorAll('.preview-item:not(.deleted)').forEach(item => {
+                if (item.dataset && item.dataset.existingImage === 'true') {
+                    return;
+                }
+                if (item.file) {
+                    dataTransfer.items.add(item.file);
+                }
+            });
+            fileInput.files = dataTransfer.files;
+        }
+
+        function syncImageSubmissionState() {
+            const generatedFormsetFields = document.getElementById('generated-formset-fields');
+            const newImageMetadata = document.getElementById('new-image-metadata');
+            if (!generatedFormsetFields || !newImageMetadata) {
+                return;
+            }
+
+            generatedFormsetFields.innerHTML = '';
+            newImageMetadata.innerHTML = '';
+
+            const activeItems = Array.from(document.querySelectorAll('.preview-item:not(.deleted)'));
+            const activeExistingItems = activeItems.filter(item => item.dataset && item.dataset.existingImage === 'true');
+            const deletedExistingItems = Array.from(document.querySelectorAll('.deleted-image-fields'));
+            const newItems = activeItems.filter(item => !item.dataset || item.dataset.existingImage !== 'true');
+
+            const totalExistingForms = activeExistingItems.length + deletedExistingItems.length;
+            const totalFormsInput = document.querySelector('input[name="form-TOTAL_FORMS"]');
+            const initialFormsInput = document.querySelector('input[name="form-INITIAL_FORMS"]');
+            const minFormsInput = document.querySelector('input[name="form-MIN_NUM_FORMS"]');
+            const maxFormsInput = document.querySelector('input[name="form-MAX_NUM_FORMS"]');
+
+            if (totalFormsInput) totalFormsInput.value = totalExistingForms.toString();
+            if (initialFormsInput) initialFormsInput.value = totalExistingForms.toString();
+            if (minFormsInput) minFormsInput.value = '0';
+            if (maxFormsInput) maxFormsInput.value = '3';
+
+            activeExistingItems.forEach((item, index) => {
+                const imageId = item.dataset.imageId || '';
+                const caption = item.querySelector('.caption-input')?.value || '';
+                const isPrimary = item.querySelector('.primary-checkbox')?.checked || false;
+
+                setHiddenField(generatedFormsetFields, `form-${index}-id`, imageId);
+                setHiddenField(generatedFormsetFields, `form-${index}-caption`, caption);
+                setHiddenField(generatedFormsetFields, `form-${index}-is_primary`, isPrimary ? 'on' : '');
+            });
+
+            deletedExistingItems.forEach((item, deleteOffset) => {
+                const formIndex = activeExistingItems.length + deleteOffset;
+                const imageId = item.dataset.imageId || '';
+
+                setHiddenField(generatedFormsetFields, `form-${formIndex}-id`, imageId);
+                setHiddenField(generatedFormsetFields, `form-${formIndex}-caption`, '');
+                setHiddenField(generatedFormsetFields, `form-${formIndex}-is_primary`, '');
+                setHiddenField(generatedFormsetFields, `form-${formIndex}-DELETE`, 'on');
+            });
+
+            newItems.forEach((item, index) => {
+                const caption = item.querySelector('.caption-input')?.value || '';
+                const isPrimary = item.querySelector('.primary-checkbox')?.checked || false;
+
+                setHiddenField(newImageMetadata, `new-image-${index}-caption`, caption);
+                setHiddenField(newImageMetadata, `new-image-${index}-is_primary`, isPrimary ? 'on' : '');
+            });
+
+            syncSelectedFiles();
+        }
+        
+        // Add animation to form sections
+        formSections.forEach((section, index) => {
+            section.style.animationDelay = `${index * 0.1}s`;
+        });
+        
+        // Set up click handlers for the browse button
+        if (browseButton && fileInput && dropArea) {
+            browseButton.addEventListener('click', function() {
+                fileInput.click();
+            });
+            
+            dropArea.addEventListener('click', function(e) {
+                if (e.target !== browseButton) {
+                    fileInput.click();
+                }
+            });
+            
+            // Handle drag and drop events
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+            });
+        }
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        if (dropArea) {
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, highlight, false);
+            });
+        }
+        
+        if (dropArea) {
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, unhighlight, false);
+            });
+        }
+        
+        function highlight() {
+            if (dropArea) {
+                dropArea.classList.add('highlight');
+            }
+        }
+        
+        function unhighlight() {
+            if (dropArea) {
+                dropArea.classList.remove('highlight');
+            }
+        }
+        
+        // Handle dropped files
+        if (dropArea) {
+            dropArea.addEventListener('drop', handleDrop, false);
+        }
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+        
+        // Handle file input change
+        if (fileInput) {
+            fileInput.addEventListener('change', function() {
+                handleFiles(this.files);
+            });
+        }
+        
+        function handleFiles(files) {
+            if (!previewContainer) {
+                return;
+            }
+            const currentImages = document.querySelectorAll('.preview-item:not(.deleted)').length;
+            const remainingSlots = maxImages - currentImages;
+            
+            if (remainingSlots <= 0) {
+                showNotification('Maximum of 3 images allowed. Please remove some images first.', 'warning');
+                return;
+            }
+            
+            // Convert FileList to array and limit to remaining slots
+            const filesArray = Array.from(files).slice(0, remainingSlots);
+            console.log(`Processing ${filesArray.length} files for upload`);
+            
+            // Track if we've added at least one image
+            let addedImages = 0;
+            
+            filesArray.forEach(file => {
+                // Check file type - allow jfif explicitly
+                const fileExt = file.name.split('.').pop().toLowerCase();
+                const validExtensions = ['jpg', 'jpeg', 'png', 'gif', 'jfif'];
+                
+                if (!validExtensions.includes(fileExt) && !file.type.match('image.*')) {
+                    showNotification(`File "${file.name}" is not a supported image format. Allowed formats: JPG, JPEG, PNG, GIF, JFIF.`, 'error');
+                    return;
+                }
+                
+                // Check file size (limit to 5MB)
+                if (file.size > 5 * 1024 * 1024) {
+                    showNotification(`File "${file.name}" is too large (${Math.round(file.size/1024/1024)}MB). Maximum size is 5MB.`, 'error');
+                    return;
+                }
+                
+                console.log(`Adding preview for file: ${file.name} (${file.size} bytes) type: ${file.type}`);
+                addImagePreview(file);
+                addedImages++;
+            });
+            
+            if (addedImages > 0) {
+                showNotification(`Added ${addedImages} image${addedImages > 1 ? 's' : ''} successfully.`, 'info');
+            }
+            
+            updateImageCounter();
+            syncSelectedFiles();
+        }
+        
+        function addImagePreview(file) {
+            if (!previewContainer) {
+                return;
+            }
+            console.log(`Adding image preview for: ${file.name}, size: ${file.size} bytes, type: ${file.type}`);
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const previewItem = document.createElement('div');
+                previewItem.className = 'preview-item';
+                
+                // Store the file for later use
+                previewItem.file = file;
+                
+                // Create elements
+                const img = document.createElement('img');
+                img.src = e.target.result;
+                img.alt = 'Preview';
+                
+                const primaryCheckbox = document.createElement('input');
+                primaryCheckbox.type = 'checkbox';
+                primaryCheckbox.className = 'primary-checkbox';
+                
+                const removeButton = document.createElement('button');
+                removeButton.className = 'remove-image';
+                removeButton.innerHTML = '&times;';
+                removeButton.type = 'button';
+                
+                const captionInput = document.createElement('input');
+                captionInput.type = 'text';
+                captionInput.className = 'caption-input form-control';
+                captionInput.placeholder = 'Caption';
+                
+                // Add a badge showing the file format
+                const formatBadge = document.createElement('span');
+                const fileExt = file.name.split('.').pop().toUpperCase();
+                formatBadge.className = 'badge bg-secondary position-absolute bottom-0 start-0 m-1';
+                formatBadge.textContent = fileExt;
+                formatBadge.style.fontSize = '0.6rem';
+                
+                // Add event listeners
+                removeButton.addEventListener('click', function() {
+                    console.log(`Removing newly added image: ${file ? file.name : 'unknown'}`);
+                    previewItem.remove();
+                    updateImageCounter();
+                    ensureActivePrimaryImage();
+                    syncSelectedFiles();
+                    
+                    // Log remaining images
+                    const remainingImages = document.querySelectorAll('.preview-item:not(.deleted)').length;
+                    console.log(`Remaining non-deleted images: ${remainingImages}`);
+                });
+                
+                primaryCheckbox.addEventListener('change', function() {
+                    if (this.checked) {
+                        // Uncheck all other primary checkboxes
+                        document.querySelectorAll('.primary-checkbox').forEach(checkbox => {
+                            if (checkbox !== this) checkbox.checked = false;
+                        });
+                        updatePrimaryClass();
+                    }
+                });
+                
+                // Append elements to preview item
+                previewItem.appendChild(img);
+                previewItem.appendChild(primaryCheckbox);
+                previewItem.appendChild(removeButton);
+                previewItem.appendChild(captionInput);
+                previewItem.appendChild(formatBadge);
+                
+                // Add to container
+                previewContainer.appendChild(previewItem);
+                
+                // If this is the first image, make it primary by default
+                if (document.querySelectorAll('.preview-item:not(.deleted)').length === 1) {
+                    primaryCheckbox.checked = true;
+                    previewItem.classList.add('primary-image');
+                }
+                
+                // Update counter
+                updateImageCounter();
+                ensureActivePrimaryImage();
+            };
+            
+            reader.onerror = function(error) {
+                console.error(`Error reading file: ${error}`);
+                showNotification('Error reading file. Please try again.', 'error');
+            };
+            
+            reader.readAsDataURL(file);
+        }
+        
+        // Handle form submission
+        form.addEventListener('submit', function(e) {
+            // Dryer/rice-mill flows skip the image step, so let Django handle
+            // normal submit/redirect/error rendering instead of image sync.
+            if (!hasImageStep) {
+                return;
+            }
+            try {
+                ensureActivePrimaryImage();
+                syncImageSubmissionState();
+                logImageProcessing('Image submission state synced for native form upload.');
+                document.getElementById('form-feedback').style.display = 'flex';
+            } catch (error) {
+                e.preventDefault();
+                console.error('Error preparing image submission:', error);
+                document.getElementById('form-feedback').style.display = 'none';
+                showNotification('An error occurred while preparing the image upload. Please try again.', 'error');
+                logImageProcessing(`ERROR: Image preparation error: ${error.message}`);
+            }
+        });
+        
+        // Initialize the counter on page load
+        updateImageCounter();
+        
+        // Notification function
+        function showNotification(message, type = 'info') {
+            // Create notification container if it doesn't exist
+            let notifContainer = document.getElementById('notification-container');
+            if (!notifContainer) {
+                notifContainer = document.createElement('div');
+                notifContainer.id = 'notification-container';
+                notifContainer.style.position = 'fixed';
+                notifContainer.style.top = '20px';
+                notifContainer.style.right = '20px';
+                notifContainer.style.zIndex = '9999';
+                document.body.appendChild(notifContainer);
+            }
+            
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.style.padding = '12px 20px';
+            notification.style.marginBottom = '10px';
+            notification.style.borderRadius = '8px';
+            notification.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+            notification.style.display = 'flex';
+            notification.style.alignItems = 'center';
+            notification.style.justifyContent = 'space-between';
+            notification.style.minWidth = '300px';
+            notification.style.transform = 'translateX(100%)';
+            notification.style.opacity = '0';
+            notification.style.transition = 'all 0.3s ease';
+            
+            // Set colors based on type
+            if (type === 'error') {
+                notification.style.backgroundColor = '#e74c3c';
+                notification.style.color = 'white';
+                notification.innerHTML = `
+                    <div style="display:flex;align-items:center;">
+                        <i class="fas fa-exclamation-circle" style="margin-right:10px;"></i>
+                        <span>${message}</span>
+                    </div>
+                    <button style="background:none;border:none;color:white;cursor:pointer;font-size:16px;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+            } else if (type === 'warning') {
+                notification.style.backgroundColor = '#f39c12';
+                notification.style.color = 'white';
+                notification.innerHTML = `
+                    <div style="display:flex;align-items:center;">
+                        <i class="fas fa-exclamation-triangle" style="margin-right:10px;"></i>
+                        <span>${message}</span>
+                    </div>
+                    <button style="background:none;border:none;color:white;cursor:pointer;font-size:16px;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+            } else {
+                notification.style.backgroundColor = '#00a86b';
+                notification.style.color = 'white';
+                notification.innerHTML = `
+                    <div style="display:flex;align-items:center;">
+                        <i class="fas fa-info-circle" style="margin-right:10px;"></i>
+                        <span>${message}</span>
+                    </div>
+                    <button style="background:none;border:none;color:white;cursor:pointer;font-size:16px;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+            }
+            
+            // Add to container
+            notifContainer.appendChild(notification);
+            
+            // Show notification with animation
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+                notification.style.opacity = '1';
+            }, 10);
+            
+            // Add close button handler
+            notification.querySelector('button').addEventListener('click', () => {
+                notification.style.transform = 'translateX(100%)';
+                notification.style.opacity = '0';
+                setTimeout(() => {
+                    notification.remove();
+                }, 300);
+            });
+            
+            // Auto close after 5 seconds
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.style.transform = 'translateX(100%)';
+                    notification.style.opacity = '0';
+                    setTimeout(() => {
+                        if (notification.parentNode) notification.remove();
+                    }, 300);
+                }
+            }, 5000);
+        }
+
+        function logFormDataForDebugging() {}
+        
+        // Field validation with checkmarks
+        function validateField(field) {
+            // Find the parent container for this specific field
+            const fieldGroup = field.closest('.form-group') || field.closest('.mb-3') || field.parentElement;
+            if (!fieldGroup) return;
+
+            const isSelectField = field.tagName === 'SELECT';
+            if (isSelectField) {
+                const existingIndicator = fieldGroup.querySelector('.field-valid-indicator');
+                if (existingIndicator) {
+                    existingIndicator.remove();
+                }
+            }
+            
+            // Get or create checkmark indicator for THIS specific field
+            let indicator = isSelectField ? null : fieldGroup.querySelector('.field-valid-indicator');
+            if (!isSelectField && !indicator) {
+                indicator = document.createElement('div');
+                indicator.className = 'field-valid-indicator';
+                indicator.innerHTML = '<i class="fas fa-check"></i>';
+                indicator.setAttribute('data-field-id', field.id || field.name);
+                fieldGroup.style.position = 'relative';
+                fieldGroup.appendChild(indicator);
+            }
+            
+            let isValid = false;
+            
+            // Validate based on field type - only THIS field
+            if (isSelectField) {
+                isValid = field.value !== '' && field.value !== null && field.value !== '---';
+            } else if (field.type === 'textarea' || field.tagName === 'TEXTAREA') {
+                isValid = field.value.trim().length > 0;
+            } else if (field.type === 'text') {
+                isValid = field.value.trim().length > 0;
+            } else if (field.type === 'number') {
+                isValid = field.value !== '' && !isNaN(field.value);
+            }
+            
+            // Update ONLY this field's styling and checkmark
+            if (isValid) {
+                field.classList.add('is-valid');
+                field.classList.remove('is-invalid');
+                if (indicator) {
+                    indicator.classList.add('show');
+                }
+            } else {
+                field.classList.remove('is-valid');
+                if (indicator) {
+                    indicator.classList.remove('show');
+                }
+            }
+        }
+        
+        // Add validation to all form fields
+        const formFields = document.querySelectorAll('#machine-form input[type="text"], #machine-form input[type="number"], #machine-form select, #machine-form textarea');
+        
+        formFields.forEach(field => {
+            // Validate on input/change
+            field.addEventListener('input', function() {
+                validateField(this);
+            });
+            
+            field.addEventListener('change', function() {
+                validateField(this);
+            });
+            
+            // Validate on blur (when user leaves the field)
+            field.addEventListener('blur', function() {
+                validateField(this);
+            });
+            
+            // Initial validation for pre-filled fields
+            if (field.value && field.value.trim() !== '') {
+                validateField(field);
+            }
+        });
+    });
+</script>
+{% endblock %} 
+

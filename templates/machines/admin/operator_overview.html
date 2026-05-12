@@ -1,0 +1,546 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Operator Overview - BUFIA{% endblock %}
+
+{% block extra_css %}
+<style>
+.operator-overview-page {
+    --operator-border: #dbe4ea;
+    --operator-muted: #64748b;
+    --operator-ink: #0f172a;
+    --operator-primary: #047857;
+    --operator-surface: #ffffff;
+    --operator-soft: #f8fafc;
+}
+
+.operator-overview-page .operator-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--operator-border);
+    border-radius: 14px;
+    background: var(--operator-surface);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.045);
+}
+
+.operator-overview-page .operator-page-header__eyebrow {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--operator-primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.operator-overview-page .operator-page-header .app-page__title {
+    font-size: 1.35rem;
+    line-height: 1.2;
+    color: var(--operator-ink);
+}
+
+.operator-overview-page .operator-page-header .app-page__subtitle {
+    margin-top: 0.3rem;
+    color: var(--operator-muted);
+    font-size: 0.9rem;
+}
+
+.operator-overview-page .operator-page-header .app-page__actions {
+    display: flex;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.operator-overview-page .page-stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 1rem;
+}
+
+.operator-overview-page .page-stat-card {
+    border: 1px solid var(--operator-border);
+    border-radius: 12px;
+    background: var(--operator-surface);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.035);
+}
+
+.operator-overview-page .page-stat-card__icon {
+    background: var(--operator-soft);
+    color: var(--operator-primary);
+}
+
+.operator-overview-page .page-table-card {
+    overflow: hidden;
+    border: 1px solid var(--operator-border);
+    border-radius: 14px;
+    background: var(--operator-surface);
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.045);
+}
+
+.operator-overview-page .page-table-card__header {
+    border-bottom: 1px solid #edf2f7;
+}
+
+.operator-overview-page .page-table thead th {
+    border-bottom: 1px solid var(--operator-border);
+    color: #475569;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.operator-overview-page .page-table {
+    table-layout: fixed;
+}
+
+.operator-overview-page .page-table tbody td {
+    border-color: #edf2f7;
+    vertical-align: top;
+}
+
+.operator-overview-page .page-table tbody tr:hover {
+    background-color: #fbfdff;
+}
+
+.operator-overview-page .operator-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #bbf7d0;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.operator-overview-page .operator-name {
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.3;
+}
+
+.operator-overview-page .operator-handle {
+    color: #64748b;
+    font-size: 0.78rem;
+}
+
+.operator-overview-page .operator-contact {
+    display: grid;
+    gap: 0.15rem;
+    margin-top: 0.3rem;
+    color: #64748b;
+    font-size: 0.76rem;
+}
+
+.operator-overview-page .operator-block {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.operator-overview-page .muted-label {
+    color: #94a3b8;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.operator-overview-page .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.operator-overview-page .status-chip--available {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.operator-overview-page .status-chip--busy {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.operator-overview-page .status-chip--overloaded {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.operator-overview-page .operator-secondary {
+    display: grid;
+    gap: 0.35rem;
+    color: #475569;
+    font-size: 0.8rem;
+}
+
+.operator-overview-page .operator-secondary strong {
+    color: #0f172a;
+}
+
+.operator-overview-page .operator-secondary small {
+    display: block;
+    color: #64748b;
+}
+
+.operator-overview-page .workload-grid {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.operator-overview-page .workload-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    border-radius: 10px;
+    padding: 0.45rem 0.55rem;
+    background: #f8fafc;
+}
+
+.operator-overview-page .workload-item strong {
+    font-size: 0.88rem;
+}
+
+.operator-overview-page .assignment-list {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.operator-overview-page .assignment-item {
+    display: grid;
+    gap: 0.18rem;
+    border-radius: 10px;
+    padding: 0.5rem 0.6rem;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.8rem;
+    line-height: 1.35;
+}
+
+.operator-overview-page .assignment-item__title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.operator-overview-page .assignment-item__meta {
+    color: #64748b;
+    font-size: 0.75rem;
+}
+
+.operator-overview-page .assignment-item i {
+    color: #047857;
+}
+
+.operator-overview-page .assignment-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+    color: #64748b;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.operator-overview-page .activity-card {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.operator-overview-page .activity-item {
+    border-radius: 10px;
+    padding: 0.55rem 0.65rem;
+    background: #f8fafc;
+}
+
+.operator-overview-page .activity-item strong {
+    display: block;
+    color: #0f172a;
+    font-size: 0.78rem;
+    margin-bottom: 0.16rem;
+}
+
+.operator-overview-page .activity-item small {
+    color: #64748b;
+    font-size: 0.74rem;
+    line-height: 1.4;
+}
+
+.operator-overview-page .operator-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.45rem;
+    width: min(100%, 160px);
+    margin-left: auto;
+}
+
+.operator-overview-page .operator-action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    border-radius: 9px;
+    font-weight: 700;
+    letter-spacing: 0;
+    white-space: nowrap;
+}
+
+@media (max-width: 1200px) {
+    .operator-overview-page .page-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .operator-overview-page .page-table {
+        table-layout: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .operator-overview-page .operator-page-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .operator-overview-page .operator-page-header .app-page__actions,
+    .operator-overview-page .operator-page-header .app-page__actions .btn {
+        width: 100%;
+    }
+
+    .operator-overview-page .page-stat-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .operator-overview-page .operator-actions {
+        justify-content: flex-start;
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .operator-overview-page .operator-action-button {
+        width: 100%;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system operator-overview-page">
+    <section class="page-header app-page__header operator-page-header">
+        <div>
+            <span class="operator-page-header__eyebrow">Operator Management</span>
+            <h1 class="app-page__title mb-0">Operator Overview</h1>
+            <p class="app-page__subtitle mb-0">Review operator accounts, workload, current assignments, and quick management actions from one page.</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'machines:operator_add' %}" class="btn btn-primary">Add Operator</a>
+            <a href="{% url 'machines:admin_rental_dashboard' %}" class="btn btn-outline-secondary app-back-button">Back</a>
+        </div>
+    </section>
+
+    <section class="page-stat-grid">
+        <article class="page-stat-card page-stat-card--primary">
+            <div class="page-stat-card__icon"><i class="fas fa-users"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Total Operators</p>
+                <h2 class="page-stat-card__value">{{ total_operators }}</h2>
+                <p class="page-stat-card__meta">All active operator accounts in the system.</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--success">
+            <div class="page-stat-card__icon"><i class="fas fa-user-check"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Available</p>
+                <h2 class="page-stat-card__value">{{ available_operators }}</h2>
+                <p class="page-stat-card__meta">Operators with no current approved jobs.</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--warning">
+            <div class="page-stat-card__icon"><i class="fas fa-user-clock"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Busy</p>
+                <h2 class="page-stat-card__value">{{ busy_operators }}</h2>
+                <p class="page-stat-card__meta">Operators currently handling active work.</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--danger">
+            <div class="page-stat-card__icon"><i class="fas fa-triangle-exclamation"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Overloaded</p>
+                <h2 class="page-stat-card__value">{{ overloaded_operators }}</h2>
+                <p class="page-stat-card__meta">Operators with more than two active assignments.</p>
+            </div>
+        </article>
+    </section>
+
+    {% if operators %}
+    <section class="page-table-card">
+        <div class="page-table-card__header">
+            <div>
+                <h2 class="page-table-card__title">Operator Details</h2>
+                <p class="page-table-card__text">See the important account details, workload, and management links for each operator.</p>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table page-table mb-0 align-middle">
+                <colgroup>
+                    <col style="width: 22%;">
+                    <col style="width: 12%;">
+                    <col style="width: 16%;">
+                    <col style="width: 24%;">
+                    <col style="width: 16%;">
+                    <col style="width: 10%;">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>Operator</th>
+                        <th>Status</th>
+                        <th>Workload</th>
+                        <th>Current Assignments</th>
+                        <th>Account Activity</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for operator in operators %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="operator-avatar">
+                                    {{ operator.first_name.0|default:operator.username.0|upper }}
+                                </div>
+                                <div class="operator-block">
+                                    <span class="muted-label">Account</span>
+                                    <div class="operator-name">{{ operator.get_full_name|default:operator.username }}</div>
+                                    <div class="operator-handle">@{{ operator.username }}</div>
+                                    <div class="operator-contact">
+                                        <span>{{ operator.email|default:"No email" }}</span>
+                                        <span>{{ operator.phone_number|default:"No phone number" }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="operator-secondary">
+                                <span class="muted-label">Availability</span>
+                                <span class="status-chip status-chip--{{ operator.availability_status }}">
+                                    {% if operator.availability_status == 'available' %}
+                                    <i class="fas fa-circle-check"></i> Available
+                                    {% elif operator.availability_status == 'busy' %}
+                                    <i class="fas fa-clock"></i> Busy
+                                    {% else %}
+                                    <i class="fas fa-triangle-exclamation"></i> Overloaded
+                                    {% endif %}
+                                </span>
+                                <small>Account: <strong>{{ operator.account_status_label }}</strong></small>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="workload-grid">
+                                <div class="workload-item">
+                                    <span>Active</span>
+                                    <strong>{{ operator.active_jobs }}</strong>
+                                </div>
+                                <div class="workload-item">
+                                    <span>Completed</span>
+                                    <strong>{{ operator.completed_jobs }}</strong>
+                                </div>
+                                <div class="workload-item">
+                                    <span>Total</span>
+                                    <strong>{{ operator.total_assignments }}</strong>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if operator.active_rentals %}
+                            <div class="assignment-count">{{ operator.active_rentals|length }} active assignment{{ operator.active_rentals|length|pluralize }}</div>
+                            <div class="assignment-list">
+                                {% for rental in operator.active_rentals %}
+                                <div class="assignment-item">
+                                    <div class="assignment-item__title">
+                                        <i class="fas fa-tractor"></i>
+                                        <span>{{ rental.machine.name }}</span>
+                                    </div>
+                                    <div class="assignment-item__meta">{{ rental.customer_display_name }}</div>
+                                    <div class="assignment-item__meta">{{ rental.start_date|date:"M d, Y" }} to {{ rental.end_date|date:"M d, Y" }}</div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <span class="text-muted small">No active assignments</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if operator.recent_rentals %}
+                            <div class="activity-card">
+                                <div class="activity-item">
+                                    <strong>Last update</strong>
+                                    <small>{{ operator.recent_rentals.0.updated_at|date:"M d, Y h:i A" }}</small>
+                                </div>
+                                <div class="activity-item">
+                                    <strong>Last completed</strong>
+                                    <small>{% if operator.last_completed_rental %}{{ operator.last_completed_rental.machine.name }} on {{ operator.last_completed_rental.actual_completion_time|date:"M d, Y" }}{% else %}No completed jobs yet{% endif %}</small>
+                                </div>
+                                <div class="activity-item">
+                                    <strong>Joined</strong>
+                                    <small>{{ operator.date_joined|date:"M d, Y" }}</small>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="text-muted small">No recent activity yet</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="operator-actions">
+                                <a href="{% url 'machines:operator_dashboard' %}?operator_id={{ operator.id }}" class="btn btn-sm btn-outline-secondary operator-action-button">Dashboard</a>
+                                <a href="{% url 'machines:operator_edit' operator.id %}" class="btn btn-sm btn-outline-secondary operator-action-button">Edit</a>
+                                <a
+                                    href="{% url 'machines:operator_delete' operator.id %}"
+                                    class="btn btn-sm btn-outline-danger operator-action-button"
+                                    data-delete-modal="true"
+                                    data-delete-action="Deactivate"
+                                    data-delete-title="Deactivate Operator"
+                                    data-delete-name="{{ operator.get_full_name|default:operator.username }}"
+                                    data-delete-confirm="Deactivate Operator"
+                                    data-delete-cancel="Keep Operator"
+                                    data-delete-requires-text-confirmation="true"
+                                    data-delete-confirmation-word="CONFIRM"
+                                    data-delete-note="Deactivating keeps the operator history and assignments, but the operator will no longer be able to sign in."
+                                    data-delete-details="<strong>Operator:</strong> {{ operator.get_full_name|default:operator.username }}<br><strong>Username:</strong> {{ operator.username }}<br><strong>Email:</strong> {{ operator.email|default:'Not provided' }}"
+                                >Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% else %}
+    <section class="page-empty-card">
+        <i class="fas fa-users-slash page-empty-card__icon"></i>
+        <h2 class="page-empty-card__title">No Operators Found</h2>
+        <p class="page-empty-card__text">Create operator accounts to begin assigning jobs and monitoring workloads.</p>
+    </section>
+    {% endif %}
+
+</div>
+{% endblock %}

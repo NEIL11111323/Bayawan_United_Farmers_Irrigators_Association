@@ -1,0 +1,436 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load account %}
+{% load static %}
+
+{% block title %}{% trans "Sign In" %} - BUFIA Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+  .login-page {
+    --auth-primary: #198754;
+    --auth-primary-dark: #0f6b43;
+    --auth-primary-soft: rgba(25, 135, 84, 0.14);
+    --auth-surface: #f3fbf6;
+    --auth-card: #ffffff;
+    --auth-line: #d9eadf;
+    --auth-text: #0f172a;
+    --auth-muted: #64748b;
+  }
+
+  /* Hide navbar elements on login page */
+  .brand-text {
+    display: none !important;
+  }
+  
+  .navbar-brand {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  
+  .navbar-nav.ms-auto {
+    display: none !important;
+  }
+  
+  .primary-nav {
+    display: none !important;
+  }
+  
+  .navbar-toggler {
+    display: none !important;
+  }
+  
+  /* Login Page Styles */
+  .login-page {
+    min-height: calc(100vh - 72px);
+    display: flex;
+    align-items: center;
+    background:
+      radial-gradient(circle at top left, rgba(25, 135, 84, 0.08), transparent 28%),
+      linear-gradient(180deg, #f8fcf9 0%, #edf7f0 100%);
+    padding: 0.75rem 0 1.25rem;
+  }
+
+  .login-page .container {
+    max-width: 500px;
+  }
+  
+  .login-card {
+    border: 1px solid var(--auth-line);
+    width: 100%;
+    max-width: 380px;
+    margin: 0 auto;
+    background: var(--auth-card);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.08);
+  }
+  
+  .login-header {
+    padding: 0.25rem 0 0.2rem;
+    position: relative;
+  }
+  
+  .login-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 42px;
+    height: 2px;
+    background: linear-gradient(to right, var(--auth-primary), var(--auth-primary-dark));
+    border-radius: 2px;
+  }
+  
+  .login-logo {
+    max-width: 48px;
+  }
+  
+  .login-title {
+    color: var(--auth-primary-dark);
+    font-weight: 700;
+    margin: 0.35rem 0 0.15rem;
+    font-size: 1rem;
+  }
+  
+  .login-page .form-control {
+    border: 1px solid var(--auth-line);
+    border-radius: 9px;
+    padding: 0.58rem 0.72rem;
+    font-size: 0.88rem;
+    min-height: 40px;
+    background: #fbfefd;
+    color: var(--auth-text);
+  }
+  
+  .login-page .form-control:focus {
+    border-color: var(--auth-primary);
+    box-shadow: 0 0 0 0.2rem var(--auth-primary-soft);
+  }
+  
+  .form-label {
+    font-weight: 600;
+    color: var(--auth-muted);
+    margin-bottom: 0.25rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  
+  .login-page .btn-primary {
+    background: linear-gradient(135deg, var(--auth-primary) 0%, var(--auth-primary-dark) 100%);
+    border: none;
+    border-radius: 9px;
+    padding: 0.5rem;
+    font-weight: 600;
+    font-size: 0.86rem;
+    box-shadow: 0 10px 20px rgba(25, 135, 84, 0.22);
+  }
+  
+  .login-page .btn-primary:hover,
+  .login-page .btn-primary:focus {
+    background: linear-gradient(135deg, var(--auth-primary-dark) 0%, #134e4a 100%);
+    box-shadow: 0 12px 24px rgba(25, 135, 84, 0.28);
+  }
+  
+  .btn-link {
+    color: var(--auth-primary);
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 0.8rem;
+  }
+  
+  .btn-link:hover {
+    color: var(--auth-primary-dark);
+  }
+  
+  .form-check-input:checked {
+    background-color: var(--auth-primary);
+    border-color: var(--auth-primary);
+  }
+  
+  .form-check-label {
+    font-size: 0.8rem;
+  }
+  
+  /* Password field with toggle */
+  .password-field {
+    position: relative;
+  }
+  
+  .password-toggle {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #6c757d;
+    cursor: pointer;
+    z-index: 10;
+  }
+  
+  .password-toggle:hover {
+    color: var(--auth-primary);
+  }
+  
+  /* Social Login */
+  .social-login {
+    margin: 0.7rem 0;
+  }
+  
+  .social-login-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 0.7rem 0;
+  }
+  
+  .social-login-divider::before,
+  .social-login-divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid #e9ecef;
+  }
+  
+  .social-login-divider span {
+    padding: 0 1rem;
+    color: #6c757d;
+    font-size: 0.72rem;
+  }
+  
+  .social-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0.52rem;
+    border-radius: 9px;
+    background-color: white;
+    border: 1px solid var(--auth-line);
+    color: var(--auth-text);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    font-size: 0.82rem;
+  }
+  
+  .social-btn:hover {
+    background-color: var(--auth-surface);
+    box-shadow: 0 10px 20px rgba(15, 23, 42, 0.08);
+  }
+  
+  .social-btn img {
+    width: 24px;
+    height: 24px;
+    margin-right: 10px;
+  }
+  
+  /* Helper text */
+  .helper-text {
+    color: #6c757d;
+    font-size: 0.78rem;
+    margin-top: 0.5rem;
+  }
+  
+
+  
+  /* Login form feedback */
+  .field-feedback {
+    font-size: 0.72rem;
+    margin-top: 0.25rem;
+    color: #dc3545;
+    display: none;
+  }
+  
+  .form-control.is-invalid ~ .field-feedback {
+    display: block;
+  }
+  
+  .form-control.is-invalid {
+    border-color: #dc3545;
+    background-image: none;
+  }
+  
+  /* Hide scroll buttons */
+  html {
+    scroll-behavior: auto;
+  }
+  
+  /* Mobile responsiveness */
+  @media (max-width: 768px) {
+    .login-card {
+      max-width: none;
+      margin: 0 0.5rem;
+    }
+    
+    .login-title {
+      font-size: 1rem;
+    }
+    
+    .login-logo {
+      max-width: 46px;
+    }
+
+    .login-page {
+      padding: 0.75rem 0 1.25rem;
+    }
+
+    .login-page .card-body {
+      padding: 0.85rem !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-page">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12">
+        <div class="login-card card">
+          <div class="card-body p-2">
+            <div class="login-header text-center">
+              <img src="{% static 'img/logo.png' %}" alt="BUFIA Logo" class="login-logo img-fluid">
+              <h1 class="login-title">{% trans "Welcome Back" %}</h1>
+              <p class="text-muted mb-0" style="font-size: 0.7rem;">Sign in to BUFIA</p>
+            </div>
+            
+            <form class="login mt-2" method="POST" action="{% url 'account_login' %}" id="login-form">
+              {% csrf_token %}
+              
+              {% if form.non_field_errors %}
+              <div class="alert alert-danger" role="alert">
+                {% for error in form.non_field_errors %}
+                  {{ error }}
+                {% endfor %}
+              </div>
+              {% endif %}
+              
+              <div class="form-group mb-2">
+                <label for="id_login" class="form-label">{% trans "Username or Email" %}</label>
+                <input type="text" name="login" placeholder="Enter username or email" 
+                       value="{{ form.login.value|default:'' }}"
+                       class="form-control {% if form.login.errors %}is-invalid{% endif %}" 
+                       id="id_login"
+                       autocomplete="username"
+                       autocapitalize="none"
+                       autocorrect="off"
+                       spellcheck="false"
+                       required>
+                <div class="field-feedback">
+                  {% for error in form.login.errors %}
+                    {{ error }}
+                  {% endfor %}
+                </div>
+              </div>
+              
+              <div class="form-group mb-2">
+                <label for="id_password" class="form-label">{% trans "Password" %}</label>
+                <div class="password-field">
+                  <input type="password" name="password" placeholder="Enter your password" 
+                         class="form-control {% if form.password.errors %}is-invalid{% endif %}" 
+                         id="id_password"
+                         autocomplete="current-password"
+                         required>
+                  <button type="button" class="password-toggle" aria-label="Toggle password visibility">
+                    <i class="far fa-eye"></i>
+                  </button>
+                  <div class="field-feedback">
+                    {% for error in form.password.errors %}
+                      {{ error }}
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+              
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="form-check">
+                  <input type="checkbox" name="remember" class="form-check-input" id="id_remember">
+                  <label class="form-check-label" for="id_remember">{% trans "Remember Me" %}</label>
+                </div>
+                <a class="btn-link" href="{% url 'account_reset_password' %}">{% trans "Forgot Password?" %}</a>
+              </div>
+              
+              {% if redirect_field_value %}
+              <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
+              {% endif %}
+              
+              <div class="d-grid gap-2 mb-2">
+                <button class="btn btn-primary" type="submit">
+                  <i class="fas fa-sign-in-alt me-2"></i>{% trans "Sign In" %}
+                </button>
+              </div>
+            </form>
+            
+            <div class="text-center mt-2">
+              <p class="mb-0" style="font-size: 0.72rem;">{% trans "Don't have an account?" %} 
+                <a class="btn-link" href="{% url 'account_signup' %}">
+                  {% trans "Sign up" %}
+                </a>
+              </p>
+            </div>
+            
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Mobile browsers can restore this page from bfcache with an old CSRF token.
+  // Force a refresh so the form token and cookie stay in sync.
+  window.addEventListener('pageshow', function(event) {
+    if (event.persisted) {
+      window.location.reload();
+    }
+  });
+
+  const navEntries = performance.getEntriesByType ? performance.getEntriesByType('navigation') : [];
+  if (navEntries.length && navEntries[0].type === 'back_forward') {
+    window.location.reload();
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Password visibility toggle
+    const passwordToggle = document.querySelector('.password-toggle');
+    const passwordField = document.querySelector('#id_password');
+    
+    if (passwordToggle && passwordField) {
+      passwordToggle.addEventListener('click', function() {
+        const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordField.setAttribute('type', type);
+        
+        // Toggle icon
+        const icon = this.querySelector('i');
+        if (type === 'text') {
+          icon.classList.remove('fa-eye');
+          icon.classList.add('fa-eye-slash');
+        } else {
+          icon.classList.remove('fa-eye-slash');
+          icon.classList.add('fa-eye');
+        }
+      });
+    }
+    
+    // Form validation feedback
+    const loginForm = document.getElementById('login-form');
+    const formInputs = loginForm.querySelectorAll('.form-control');
+    
+    formInputs.forEach(input => {
+      input.addEventListener('blur', function() {
+        if (this.value.trim() === '' && this.hasAttribute('required')) {
+          this.classList.add('is-invalid');
+        } else {
+          this.classList.remove('is-invalid');
+        }
+      });
+      
+      input.addEventListener('focus', function() {
+        this.classList.remove('is-invalid');
+      });
+    });
+  });
+</script>
+{% endblock %} 

@@ -1,0 +1,440 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Equipment Rentals - BUFIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        background: linear-gradient(135deg, #047857 0%, #065F46 100%);
+        color: #fff;
+        border-radius: 14px;
+        padding: 1.25rem 1.5rem;
+        box-shadow: 0 6px 18px rgba(4, 120, 87, 0.2);
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .rental-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-left: 4px solid #d1d5db;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .rental-card.pending { border-left-color: #f59e0b; }
+    .rental-card.approved { border-left-color: #2563eb; }
+    .rental-card.in-progress { border-left-color: #16a34a; }
+    .rental-card.past { border-left-color: #6b7280; }
+
+    .rental-machine {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #111827;
+    }
+
+    .rental-meta {
+        color: #4b5563;
+        font-size: 0.9rem;
+        margin-top: 0.3rem;
+    }
+
+    .rental-purpose {
+        margin-top: 0.55rem;
+        font-size: 0.85rem;
+        color: #6b7280;
+    }
+
+    .label-muted {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #6b7280;
+        font-weight: 700;
+        margin-bottom: 0.2rem;
+    }
+
+    .empty-box {
+        background: #fff;
+        border: 1px dashed #d1d5db;
+        border-radius: 12px;
+        padding: 1.2rem;
+        color: #6b7280;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+        <div>
+            <h1 class="dashboard-title mb-2">My Equipment Rentals</h1>
+            <div class="page-header">
+                <p class="mb-0">Track your bookings and manage payment, schedule updates, and cancellations.</p>
+            </div>
+        </div>
+        <a href="{% url 'machines:machine_list' %}" class="btn btn-primary">
+            <i class="fas fa-plus-circle me-1"></i>Book New Equipment
+        </a>
+    </div>
+
+    <section class="page-stat-grid mb-4">
+        <article class="page-stat-card page-stat-card--success">
+            <div class="page-stat-card__icon"><i class="fas fa-circle-check"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Approved</p>
+                <h2 class="page-stat-card__value">{{ approved_count }}</h2>
+                <p class="page-stat-card__meta">Bookings approved and ready for the next step.</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--primary">
+            <div class="page-stat-card__icon"><i class="fas fa-spinner"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">In Progress</p>
+                <h2 class="page-stat-card__value">{{ in_progress_count }}</h2>
+                <p class="page-stat-card__meta">Rentals currently active in the workflow.</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--warning">
+            <div class="page-stat-card__icon"><i class="fas fa-hourglass-half"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Pending</p>
+                <h2 class="page-stat-card__value">{{ pending_count }}</h2>
+                <p class="page-stat-card__meta">Requests still waiting for admin approval.</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--info">
+            <div class="page-stat-card__icon"><i class="fas fa-clock-rotate-left"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">History</p>
+                <h2 class="page-stat-card__value">{{ past_count }}</h2>
+                <p class="page-stat-card__meta">Completed and past rental records in your account.</p>
+            </div>
+        </article>
+    </section>
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body py-3">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-7">
+                    <label class="form-label mb-1 small">Search</label>
+                    <input type="text"
+                           name="search"
+                           class="form-control form-control-sm"
+                           placeholder="Machine, purpose, or location..."
+                           value="{{ search_query }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label mb-1 small">Status</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+                        <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+                        <option value="past" {% if status_filter == 'past' %}selected{% endif %}>Past / History</option>
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Apply</button>
+                </div>
+                <div class="col-md-1">
+                    <a href="{% url 'machines:rental_list' %}" class="btn btn-outline-secondary btn-sm w-100">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <p class="small text-muted mb-4">
+        Showing {{ filtered_total_count }} rental{{ filtered_total_count|pluralize }}.
+    </p>
+
+    {% if filtered_total_count == 0 %}
+    <div class="empty-box mb-4">
+        <i class="fas fa-inbox mb-2 d-block"></i>
+        No rentals found for the current filter.
+    </div>
+    {% endif %}
+
+    {% if section_visibility.pending %}
+    <section class="mb-4">
+        <div class="section-header">
+            <h4 class="mb-0"><i class="fas fa-hourglass-half me-2 text-warning"></i>Pending Approval ({{ pending_count }})</h4>
+            <span class="badge bg-warning text-dark">Needs Admin Action</span>
+        </div>
+        {% for rental in pending_rentals %}
+        <div class="rental-card pending">
+            <div class="row g-3 align-items-start">
+                <div class="col-lg-5">
+                    <div class="rental-machine"><i class="fas fa-tractor me-2"></i>{{ rental.machine.name }}</div>
+                    <div class="rental-meta">
+                        <i class="fas fa-calendar me-1"></i>{{ rental.start_date|date:"M d, Y" }} to {{ rental.end_date|date:"M d, Y" }}
+                        <span class="badge bg-info ms-2">{{ rental.get_duration_days }} day{{ rental.get_duration_days|pluralize }}</span>
+                    </div>
+                    {% if rental.get_transaction_id %}
+                    <div class="rental-meta"><i class="fas fa-receipt me-1"></i>{{ rental.get_transaction_id }}</div>
+                    {% endif %}
+                    {% if rental.purpose %}
+                    <div class="rental-purpose">Purpose: {{ rental.purpose|truncatechars:140 }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-lg-3">
+                    <div class="label-muted">Payment</div>
+                    <span class="badge bg-info text-dark">{{ rental.workflow_payment_type_display }}</span>
+                    {% if rental.workflow_payment_type == 'in_kind' %}
+                    <div class="small text-muted mt-1">Settlement will be recorded after harvest.</div>
+                    {% else %}
+                    <div class="small text-muted mt-1">Waiting for admin approval before payment processing.</div>
+                    {% endif %}
+                    {% if rental.payment_amount and rental.workflow_payment_type != 'in_kind' %}
+                    <div class="small mt-2 text-muted">Amount: <strong>P{{ rental.payment_amount|floatformat:2 }}</strong></div>
+                    {% endif %}
+                </div>
+                <div class="col-lg-4">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'machines:rental_confirmation' rental.id %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i>View Details
+                        </a>
+                        {% if rental.can_be_modified and perms.machines.can_rent_machine %}
+                        <a href="{% url 'machines:rental_update' rental.id %}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-pen me-1"></i>Edit Request
+                        </a>
+                        {% endif %}
+                        {% if rental.can_be_cancelled %}
+                        <a
+                            href="{% url 'machines:rental_delete' rental.id %}"
+                            class="btn btn-outline-danger btn-sm"
+                            data-delete-modal="true"
+                            data-delete-action="Cancel"
+                            data-delete-title="Cancel Rental"
+                            data-delete-name="{{ rental.machine.name }}"
+                            data-delete-confirm="Cancel Rental"
+                            data-delete-cancel="Keep Rental"
+                            data-delete-details="<strong>Machine:</strong> {{ rental.machine.name }}<br><strong>Period:</strong> {{ rental.start_date|date:'M d, Y' }} to {{ rental.end_date|date:'M d, Y' }}"
+                        >
+                            <i class="fas fa-ban me-1"></i>Cancel Rental
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-box">No pending rentals.</div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if section_visibility.in_progress %}
+    <section class="mb-4">
+        <div class="section-header">
+            <h4 class="mb-0"><i class="fas fa-spinner me-2 text-success"></i>Rentals In Progress ({{ in_progress_count }})</h4>
+            <span class="badge bg-success">Active</span>
+        </div>
+        {% for rental in in_progress_rentals %}
+        <div class="rental-card in-progress">
+            <div class="row g-3 align-items-start">
+                <div class="col-lg-5">
+                    <div class="rental-machine"><i class="fas fa-tractor me-2"></i>{{ rental.machine.name }}</div>
+                    <div class="rental-meta">
+                        <i class="fas fa-calendar me-1"></i>{{ rental.start_date|date:"M d, Y" }} to {{ rental.end_date|date:"M d, Y" }}
+                        <span class="badge bg-success ms-2">Active</span>
+                    </div>
+                    {% if rental.get_transaction_id %}
+                    <div class="rental-meta"><i class="fas fa-receipt me-1"></i>{{ rental.get_transaction_id }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-lg-3">
+                    <div class="label-muted">Payment</div>
+                    <span class="badge bg-info text-dark">{{ rental.workflow_payment_type_display }}</span>
+                    {% if rental.workflow_payment_type == 'in_kind' %}
+                        <div class="small text-muted mt-1">
+                            {% if rental.required_bufia_share %}
+                                BUFIA share: {{ rental.required_bufia_share }} sacks
+                            {% else %}
+                                Awaiting harvest report
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <span class="badge {% if rental.payment_verified %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                            {% if rental.payment_verified %}Verified{% else %}Pending Verification{% endif %}
+                        </span>
+                    {% endif %}
+                    {% if rental.payment_amount and rental.workflow_payment_type != 'in_kind' %}
+                    <div class="small mt-2 text-muted">Amount: <strong>P{{ rental.payment_amount|floatformat:2 }}</strong></div>
+                    {% endif %}
+                </div>
+                <div class="col-lg-4">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'machines:rental_confirmation' rental.id %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i>View Details
+                        </a>
+                        {% if rental.receipt_available %}
+                        <a href="{% url 'machines:rental_receipt' rental.id %}" class="btn btn-outline-success btn-sm">
+                            <i class="fas fa-print me-1"></i>Print Receipt
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-box">No rentals in progress.</div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if section_visibility.approved %}
+    <section class="mb-4">
+        <div class="section-header">
+            <h4 class="mb-0"><i class="fas fa-calendar-alt me-2 text-primary"></i>Approved Rentals ({{ approved_count }})</h4>
+            <span class="badge bg-primary">Ready for Next Step</span>
+        </div>
+        {% for rental in approved_rentals %}
+        <div class="rental-card approved">
+            <div class="row g-3 align-items-start">
+                <div class="col-lg-5">
+                    <div class="rental-machine"><i class="fas fa-tractor me-2"></i>{{ rental.machine.name }}</div>
+                    <div class="rental-meta">
+                        <i class="fas fa-calendar me-1"></i>{{ rental.start_date|date:"M d, Y" }} to {{ rental.end_date|date:"M d, Y" }}
+                        <span class="badge bg-primary ms-2">Approved</span>
+                    </div>
+                    {% if rental.get_transaction_id %}
+                    <div class="rental-meta"><i class="fas fa-receipt me-1"></i>{{ rental.get_transaction_id }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-lg-3">
+                    <div class="label-muted">Payment</div>
+                    <span class="badge bg-info text-dark">{{ rental.workflow_payment_type_display }}</span>
+                    {% if rental.workflow_payment_type == 'in_kind' %}
+                        <div class="small text-muted mt-1">Start operation, then record harvest.</div>
+                    {% else %}
+                        <span class="badge {% if rental.payment_verified %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                            {% if rental.payment_verified %}
+                                Verified
+                            {% elif rental.payment_date or rental.get_transaction_id %}
+                                Pending Verification
+                            {% elif rental.workflow_payment_type == 'face_to_face' %}
+                                Awaiting Office Payment
+                            {% else %}
+                                Awaiting Gcash Payment
+                            {% endif %}
+                        </span>
+                    {% endif %}
+                    {% if rental.payment_amount and rental.workflow_payment_type != 'in_kind' %}
+                    <div class="small mt-2 text-muted">Amount: <strong>P{{ rental.payment_amount|floatformat:2 }}</strong></div>
+                    {% endif %}
+                    {% if rental.receipt_number %}
+                    <div class="small text-muted mt-1">Receipt: {{ rental.receipt_number }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-lg-4">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'machines:rental_confirmation' rental.id %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i>View Details
+                        </a>
+                        {% if rental.workflow_payment_type == 'online' and rental.status == 'approved' and not rental.payment_verified and not rental.payment_date %}
+                        <a href="{% url 'create_rental_payment' rental.id %}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-credit-card me-1"></i>Proceed to Gcash Payment
+                        </a>
+                        {% elif rental.workflow_payment_type == 'face_to_face' and not rental.receipt_available %}
+                        <a href="{% url 'machines:rental_receipt' rental.id %}" class="btn btn-outline-success btn-sm">
+                            <i class="fas fa-print me-1"></i>Print Payment Form
+                        </a>
+                        {% elif rental.receipt_available %}
+                        <a href="{% url 'machines:rental_receipt' rental.id %}" class="btn btn-outline-success btn-sm">
+                            <i class="fas fa-print me-1"></i>Print Receipt
+                        </a>
+                        {% endif %}
+                        {% if rental.can_be_cancelled %}
+                        <a
+                            href="{% url 'machines:rental_delete' rental.id %}"
+                            class="btn btn-outline-danger btn-sm"
+                            data-delete-modal="true"
+                            data-delete-action="Cancel"
+                            data-delete-title="Cancel Rental"
+                            data-delete-name="{{ rental.machine.name }}"
+                            data-delete-confirm="Cancel Rental"
+                            data-delete-cancel="Keep Rental"
+                            data-delete-details="<strong>Machine:</strong> {{ rental.machine.name }}<br><strong>Period:</strong> {{ rental.start_date|date:'M d, Y' }} to {{ rental.end_date|date:'M d, Y' }}"
+                        >
+                            <i class="fas fa-ban me-1"></i>Cancel Rental
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-box">No approved rentals.</div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if section_visibility.past %}
+    <section class="mb-4">
+        <div class="section-header">
+            <h4 class="mb-0"><i class="fas fa-history me-2 text-secondary"></i>Past / History ({{ past_count }})</h4>
+            <span class="badge bg-secondary">Completed, Rejected, Cancelled</span>
+        </div>
+        {% for rental in past_rentals %}
+        <div class="rental-card past">
+            <div class="row g-3 align-items-start">
+                <div class="col-lg-5">
+                    <div class="rental-machine"><i class="fas fa-tractor me-2"></i>{{ rental.machine.name }}</div>
+                    <div class="rental-meta">
+                        <i class="fas fa-calendar me-1"></i>{{ rental.start_date|date:"M d, Y" }} to {{ rental.end_date|date:"M d, Y" }}
+                    </div>
+                    {% if rental.get_transaction_id %}
+                    <div class="rental-meta"><i class="fas fa-receipt me-1"></i>{{ rental.get_transaction_id }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-lg-3">
+                    <div class="label-muted">Final Status</div>
+                    {% if rental.status == 'rejected' %}
+                        <span class="badge bg-danger">Rejected</span>
+                    {% elif rental.status == 'cancelled' %}
+                        <span class="badge bg-secondary">Cancelled</span>
+                    {% else %}
+                        <span class="badge bg-success">Completed</span>
+                    {% endif %}
+                    <div class="small text-muted mt-2">{{ rental.workflow_payment_type_display }}</div>
+                    {% if rental.workflow_payment_type == 'in_kind' and rental.settlement_status %}
+                    <div class="small text-muted mt-1">Settlement: {{ rental.get_settlement_status_display }}</div>
+                    {% endif %}
+                    {% if rental.receipt_number %}
+                    <div class="small text-muted mt-1">Receipt: {{ rental.receipt_number }}</div>
+                    {% endif %}
+                    {% if rental.payment_amount and rental.workflow_payment_type != 'in_kind' %}
+                    <div class="small mt-2 text-muted">Amount: <strong>P{{ rental.payment_amount|floatformat:2 }}</strong></div>
+                    {% endif %}
+                </div>
+                <div class="col-lg-4">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'machines:rental_confirmation' rental.id %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i>View Details
+                        </a>
+                        {% if rental.receipt_available %}
+                        <a href="{% url 'machines:rental_receipt' rental.id %}" class="btn btn-outline-success btn-sm">
+                            <i class="fas fa-print me-1"></i>Print Receipt
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-box">No history rentals yet.</div>
+        {% endfor %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

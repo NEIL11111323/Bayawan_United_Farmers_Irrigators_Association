@@ -1,0 +1,391 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Operator Profile - {{ operator.get_full_name }}{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/admin-layout-fixes.css' %}" rel="stylesheet">
+<style>
+    .profile-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        margin-bottom: 1rem;
+        background: #e0e7ff;
+        color: #4f46e5;
+    }
+    
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+    }
+    
+    .info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f3f4f6;
+    }
+    
+    .info-item:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        font-weight: 500;
+        color: #6b7280;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .info-value {
+        font-weight: 600;
+        color: #1f2937;
+    }
+    
+    .activity-list {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    
+    .activity-item {
+        display: flex;
+        align-items: center;
+        padding: 1rem 0;
+        border-bottom: 1px solid #f3f4f6;
+    }
+    
+    .activity-item:last-child {
+        border-bottom: none;
+    }
+    
+    .activity-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 1rem;
+        font-size: 0.875rem;
+    }
+    
+    .activity-icon.completed {
+        background: #d1fae5;
+        color: #065f46;
+    }
+    
+    .activity-icon.ongoing {
+        background: #fef3c7;
+        color: #92400e;
+    }
+    
+    .activity-icon.assigned {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+    
+    .activity-content {
+        flex: 1;
+    }
+    
+    .activity-title {
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 0.25rem;
+    }
+    
+    .activity-details {
+        color: #6b7280;
+        font-size: 0.875rem;
+    }
+    
+    .activity-time {
+        color: #9ca3af;
+        font-size: 0.75rem;
+        text-align: right;
+    }
+    
+    .performance-chart {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        text-align: center;
+        color: #6b7280;
+        margin-top: 1rem;
+    }
+    
+    .badge-status {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+    }
+    
+    .badge-active {
+        background: #d1fae5;
+        color: #065f46;
+    }
+    
+    .badge-operator {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+    
+    @media (max-width: 768px) {
+        .info-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .activity-item {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        
+        .activity-time {
+            text-align: left;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system">
+    <!-- Profile Header -->
+    <section class="page-header app-page__header">
+        <div class="app-page__heading d-flex align-items-center">
+            <div class="profile-avatar mb-0 me-3">
+                <i class="fas fa-user text-primary"></i>
+            </div>
+            <div>
+                <span class="page-header__eyebrow"><i class="fas fa-user-circle"></i> Operator Account</span>
+                <h1 class="app-page__title">{{ operator.get_full_name|default:operator.username }}</h1>
+                <p class="app-page__subtitle mb-2 opacity-90">
+                    <span class="badge badge-operator rounded-pill shadow-sm text-bg-light">Operator</span>
+                    <span class="badge badge-active rounded-pill shadow-sm ms-2 text-bg-success">Active</span>
+                </p>
+                <p class="mb-0 opacity-75">
+                    <i class="fas fa-envelope me-2"></i>{{ operator.email|default:"No email provided" }}
+                </p>
+            </div>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'machines:operator_main_dashboard' %}" class="btn btn-outline-secondary app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>Back
+            </a>
+        </div>
+    </section>
+
+    <!-- Statistics -->
+    <section class="page-stat-grid mb-4">
+        <article class="page-stat-card page-stat-card--primary">
+            <div class="page-stat-card__icon"><i class="fas fa-briefcase"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Total Jobs</p>
+                <h2 class="page-stat-card__value">{{ stats.total_jobs }}</h2>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--success">
+            <div class="page-stat-card__icon"><i class="fas fa-check-circle"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Completed Jobs</p>
+                <h2 class="page-stat-card__value">{{ stats.completed_jobs }}</h2>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--warning">
+            <div class="page-stat-card__icon"><i class="fas fa-spinner"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Ongoing Jobs</p>
+                <h2 class="page-stat-card__value">{{ stats.ongoing_jobs }}</h2>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--info">
+            <div class="page-stat-card__icon"><i class="fas fa-seedling"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Total Harvest (Sacks)</p>
+                <h2 class="page-stat-card__value">{{ stats.total_harvest }}</h2>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--danger">
+            <div class="page-stat-card__icon"><i class="fas fa-calendar-alt"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Jobs This Month</p>
+                <h2 class="page-stat-card__value">{{ stats.jobs_this_month }}</h2>
+            </div>
+        </article>
+    </section>
+
+    <div class="row">
+        <!-- Profile Information -->
+        <div class="col-lg-6">
+            <div class="page-content-card border-primary border-start border-4 mb-4">
+                <div class="page-content-card__header mb-0">
+                    <h5 class="page-content-card__title"><i class="fas fa-user-circle me-2"></i>Profile Information</h5>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">
+                        <i class="fas fa-id-card"></i>Username
+                    </span>
+                    <span class="info-value">{{ operator.username }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">
+                        <i class="fas fa-user"></i>Full Name
+                    </span>
+                    <span class="info-value">{{ operator.get_full_name|default:"Not provided" }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">
+                        <i class="fas fa-envelope"></i>Email
+                    </span>
+                    <span class="info-value">{{ operator.email|default:"Not provided" }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">
+                        <i class="fas fa-calendar-plus"></i>Joined
+                    </span>
+                    <span class="info-value">{{ operator.date_joined|date:"M d, Y" }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">
+                        <i class="fas fa-clock"></i>Last Login
+                    </span>
+                    <span class="info-value">
+                        {% if operator.last_login %}
+                            {{ operator.last_login|date:"M d, Y h:i A" }}
+                        {% else %}
+                            Never
+                        {% endif %}
+                    </span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">
+                        <i class="fas fa-shield-alt"></i>Role
+                    </span>
+                    <span class="info-value">{{ operator.get_role_display }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">
+                        <i class="fas fa-check-circle"></i>Status
+                    </span>
+                    <span class="info-value">
+                        {% if operator.is_active %}
+                            <span class="text-success">Active</span>
+                        {% else %}
+                            <span class="text-danger">Inactive</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Performance Overview -->
+            <div class="page-content-card border-success border-start border-4">
+                <div class="page-content-card__header mb-0">
+                    <h5 class="page-content-card__title"><i class="fas fa-chart-line me-2"></i>Performance Overview</h5>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">
+                        <i class="fas fa-percentage"></i>Completion Rate
+                    </span>
+                    <span class="info-value">
+                        {% if stats.total_jobs > 0 %}
+                            {{ stats.completed_jobs|floatformat:0 }}/{{ stats.total_jobs }} 
+                            ({% widthratio stats.completed_jobs stats.total_jobs 100 %}%)
+                        {% else %}
+                            No jobs yet
+                        {% endif %}
+                    </span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">
+                        <i class="fas fa-seedling"></i>Harvest Jobs
+                    </span>
+                    <span class="info-value">
+                        {% with harvest_jobs=recent_jobs|length %}
+                            {{ harvest_jobs }} job{{ harvest_jobs|pluralize }}
+                        {% endwith %}
+                    </span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">
+                        <i class="fas fa-calendar-check"></i>This Month
+                    </span>
+                    <span class="info-value">{{ stats.jobs_this_month }} job{{ stats.jobs_this_month|pluralize }}</span>
+                </div>
+                
+                <div class="performance-chart">
+                    <i class="fas fa-chart-bar fa-2x mb-2"></i>
+                    <p class="mb-0">Detailed performance charts coming soon</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="col-lg-6">
+            <div class="page-content-card">
+                <div class="page-content-card__header">
+                    <h5 class="page-content-card__title"><i class="fas fa-history me-2"></i>Recent Activity</h5>
+                </div>
+                
+                {% if recent_jobs %}
+                <div class="activity-list">
+                    {% for job in recent_jobs %}
+                    <div class="activity-item">
+                        <div class="activity-icon {{ job.status }}">
+                            {% if job.status == 'completed' %}
+                                <i class="fas fa-check"></i>
+                            {% elif job.workflow_state == 'in_progress' %}
+                                <i class="fas fa-cog fa-spin"></i>
+                            {% else %}
+                                <i class="fas fa-clock"></i>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="activity-content">
+                            <div class="activity-title">{{ job.machine.name }}</div>
+                            <div class="activity-details">
+                                {{ job.user.get_full_name }} - {{ job.get_status_display }}
+                                {% if job.payment_type == 'in_kind' %}
+                                    <span class="badge bg-success ms-1">Non-cash Payment</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="activity-time">
+                            {{ job.updated_at|timesince }} ago
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-clipboard-list fa-2x mb-2"></i>
+                    <p class="mb-0">No recent activity</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

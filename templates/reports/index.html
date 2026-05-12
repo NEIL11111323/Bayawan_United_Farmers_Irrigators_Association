@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Reports Overview - BUFIA{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/report-center.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <span class="page-header__eyebrow"><i class="fas fa-chart-line"></i> Reports</span>
+            <h1 class="app-page__title">Reports Overview</h1>
+            <p class="app-page__subtitle">Access transaction, operations, and member reports from one organized workspace. Every report now follows the same review pattern.</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{% url 'reports:rental_report' %}" class="btn btn-primary">
+                <i class="fas fa-file-invoice-dollar me-2"></i>Open Rental Report
+            </a>
+        </div>
+    </section>
+
+    <section class="page-stat-grid">
+        <article class="page-stat-card page-stat-card--primary">
+            <div class="page-stat-card__icon"><i class="fas fa-calendar-check"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Total Rentals</p>
+                <h2 class="page-stat-card__value">{{ overview_stats.total_rentals }}</h2>
+                <p class="page-stat-card__meta">Across all rental workflows</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--warning">
+            <div class="page-stat-card__icon"><i class="fas fa-wheat-awn"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Non-cash Payment Rentals</p>
+                <h2 class="page-stat-card__value">{{ overview_stats.in_kind_rentals }}</h2>
+                <p class="page-stat-card__meta">Tracked through harvest settlement</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--success">
+            <div class="page-stat-card__icon"><i class="fas fa-wallet"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Completed Transactions</p>
+                <h2 class="page-stat-card__value">{{ overview_stats.completed_transactions }}</h2>
+                <p class="page-stat-card__meta">Payments and paid report transactions</p>
+            </div>
+        </article>
+        <article class="page-stat-card page-stat-card--info">
+            <div class="page-stat-card__icon"><i class="fas fa-users"></i></div>
+            <div class="page-stat-card__content">
+                <p class="page-stat-card__label">Verified Members</p>
+                <h2 class="page-stat-card__value">{{ overview_stats.verified_members }}</h2>
+                <p class="page-stat-card__meta">Active member base</p>
+            </div>
+        </article>
+    </section>
+
+    <section class="report-action-grid">
+        <article class="report-action-card">
+            <span class="report-pill transaction">Workspace</span>
+            <h2 class="report-action-card__title">Move between the full reporting workspaces</h2>
+            <p class="report-action-card__text">Open the administrative reporting center or jump straight to payment records from this overview.</p>
+            <div class="d-grid gap-2">
+                <a href="{% url 'general_reports:dashboard' %}" class="btn btn-outline-primary">Open Reporting Center</a>
+                <a href="{% url 'admin_payment_list' %}" class="btn btn-outline-primary">Open Payment Management</a>
+            </div>
+        </article>
+        <article class="report-action-card">
+            <span class="report-pill transaction">Transaction Reports</span>
+            <h2 class="report-action-card__title">Track revenue and payment flow</h2>
+            <p class="report-action-card__text">Review rental transactions, payment management, and financial summaries using the same structured report layout.</p>
+            <div class="d-grid gap-2">
+                <a href="{% url 'reports:rental_report' %}" class="btn btn-outline-primary">Open Rental Transactions</a>
+                <a href="{% url 'reports:financial_summary' %}" class="btn btn-outline-primary">Open Financial Summary</a>
+            </div>
+        </article>
+        <article class="report-action-card">
+            <span class="report-pill operation">Operation Reports</span>
+            <h2 class="report-action-card__title">Monitor field activity and utilization</h2>
+            <p class="report-action-card__text">Compare harvest share, machine usage, and operational performance without switching layouts or workflows.</p>
+            <div class="d-grid gap-2">
+                <a href="{% url 'reports:harvest_report' %}" class="btn btn-outline-primary">Open Harvest Share</a>
+                <a href="{% url 'reports:machine_usage_report' %}" class="btn btn-outline-primary">Open Machine Usage</a>
+            </div>
+        </article>
+        <article class="report-action-card">
+            <span class="report-pill member">Membership Reports</span>
+            <h2 class="report-action-card__title">Review membership status clearly</h2>
+            <p class="report-action-card__text">Track verification, approval status, and join dates in a cleaner administrative report view.</p>
+            <div class="d-grid gap-2">
+                <a href="{% url 'reports:membership_report' %}" class="btn btn-outline-primary">Open Membership Report</a>
+            </div>
+        </article>
+    </section>
+</div>
+{% endblock %}

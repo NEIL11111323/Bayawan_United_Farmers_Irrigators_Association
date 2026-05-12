@@ -1,0 +1,416 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Membership Information - {{ viewed_user.get_full_name|default:viewed_user.username }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.membership-info-page {
+    max-width: 1240px;
+    margin: 0 auto;
+}
+
+.membership-info-page .app-page__header {
+    margin-bottom: 1rem;
+}
+
+.membership-info-page .app-page__actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.membership-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(300px, 0.78fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.membership-stack {
+    display: grid;
+    gap: 1rem;
+}
+
+.membership-card {
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 22px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07);
+    overflow: hidden;
+}
+
+.membership-card__header {
+    padding: 1rem 1.2rem;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    background: #fff;
+}
+
+.membership-card__title {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #102542;
+}
+
+.membership-card__body {
+    padding: 1.15rem;
+}
+
+.membership-facts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.membership-facts-grid--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.membership-fact {
+    border: 1px solid #d9e2ec;
+    border-radius: 14px;
+    padding: 1rem 1.05rem;
+    background: #fff;
+    min-height: 106px;
+}
+
+.membership-fact__label {
+    display: block;
+    margin-bottom: 0.45rem;
+    color: #64748b;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+}
+
+.membership-fact__value {
+    color: #102542;
+    font-size: 0.98rem;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.membership-status-banner {
+    border-radius: 22px;
+    padding: 1.25rem 1.35rem;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    border: none;
+    margin: 0;
+}
+
+.membership-status-banner strong {
+    font-size: 1rem;
+}
+
+.membership-aside {
+    display: grid;
+    gap: 1rem;
+}
+
+.membership-summary-list {
+    display: grid;
+    gap: 0.85rem;
+}
+
+.membership-summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.membership-summary-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.membership-summary-row__label {
+    color: #475569;
+    font-size: 0.9rem;
+}
+
+.membership-summary-row__value {
+    color: #102542;
+    font-size: 0.95rem;
+    font-weight: 800;
+    text-align: right;
+}
+
+.membership-ref {
+    margin-top: 0.95rem;
+}
+
+.membership-ref__label {
+    display: block;
+    margin-bottom: 0.28rem;
+    color: #64748b;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.membership-ref__value {
+    color: #e11d48;
+    font-size: 0.96rem;
+    font-weight: 800;
+    word-break: break-word;
+}
+
+.membership-guide {
+    margin: 0;
+    padding-left: 1.45rem;
+}
+
+.membership-guide li {
+    margin-bottom: 0.6rem;
+    color: #102542;
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.membership-guide li:last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 1199.98px) {
+    .membership-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .membership-facts-grid,
+    .membership-facts-grid--three {
+        grid-template-columns: 1fr;
+    }
+
+    .membership-summary-row {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .membership-summary-row__value {
+        text-align: left;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system membership-info-page">
+    <section class="page-header app-page__header">
+        <div class="app-page__heading">
+            <h1 class="app-page__title">Membership Information</h1>
+            <p class="app-page__subtitle mb-0">{{ viewed_user.get_full_name|default:viewed_user.username }}</p>
+        </div>
+        <div class="app-page__actions">
+            <a href="{{ back_url }}" class="btn btn-outline-secondary btn-sm app-back-button">
+                <i class="fas fa-arrow-left me-2"></i>
+                {{ back_label|default:"Back" }}
+            </a>
+            {% if request.user == viewed_user %}
+                <a href="{% url 'submit_membership_form' %}" class="btn btn-primary btn-sm"><i class="fas fa-file-signature me-2"></i>{% if membership_application %}Update Membership Application{% else %}Submit Membership Application{% endif %}</a>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if membership_application %}
+    <div class="membership-layout">
+        <div class="membership-stack">
+            <section class="membership-card">
+                <div class="membership-card__body">
+                    <div class="membership-facts-grid">
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Member</span>
+                            <div class="membership-fact__value">{{ viewed_user.get_full_name|default:viewed_user.username }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Verification</span>
+                            <div class="membership-fact__value">{% if viewed_user.is_verified %}Verified{% else %}Pending Verification{% endif %}</div>
+                        </div>
+                    </div>
+                    <div class="membership-facts-grid membership-facts-grid--three mt-4">
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Submission Date</span>
+                            <div class="membership-fact__value">{{ membership_application.submission_date|date:"F d, Y"|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Application Status</span>
+                            <div class="membership-fact__value">{{ membership_application.workflow_status_label }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Farm Size</span>
+                            <div class="membership-fact__value">{% if membership_application.current_farm_size %}{{ membership_application.current_farm_size }} hectare(s){% else %}N/A{% endif %}</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="membership-card">
+                <div class="membership-card__header">
+                    <h2 class="membership-card__title">Personal and Farm Information</h2>
+                </div>
+                <div class="membership-card__body">
+                    <div class="membership-facts-grid">
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Middle Name</span>
+                            <div class="membership-fact__value">{{ membership_application.middle_name|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Gender</span>
+                            <div class="membership-fact__value">{{ membership_application.get_gender_display|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Birth Date</span>
+                            <div class="membership-fact__value">{{ membership_application.birth_date|date:"F d, Y"|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Age</span>
+                            <div class="membership-fact__value">{{ membership_application.age|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Civil Status</span>
+                            <div class="membership-fact__value">{{ membership_application.get_civil_status_display|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Educational Attainment</span>
+                            <div class="membership-fact__value">{{ membership_application.get_education_display|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Farm Ownership</span>
+                            <div class="membership-fact__value">{{ membership_application.get_ownership_type_display|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Actual Tiller</span>
+                            <div class="membership-fact__value">{% if membership_application.is_tiller %}Yes{% else %}No{% endif %}</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="membership-card">
+                <div class="membership-card__header">
+                    <h2 class="membership-card__title">Address and Location Details</h2>
+                </div>
+                <div class="membership-card__body">
+                    <div class="membership-facts-grid">
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Sitio / Purok / Street</span>
+                            <div class="membership-fact__value">{{ membership_application.sitio|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Barangay</span>
+                            <div class="membership-fact__value">{{ membership_application.barangay|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">City / Municipality</span>
+                            <div class="membership-fact__value">{{ membership_application.city|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Province</span>
+                            <div class="membership-fact__value">{{ membership_application.province|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">Farm Location</span>
+                            <div class="membership-fact__value">{{ membership_application.farm_location|default:"N/A" }}</div>
+                        </div>
+                        <div class="membership-fact">
+                            <span class="membership-fact__label">BUFIA Farm Location</span>
+                            <div class="membership-fact__value">{{ membership_application.bufia_farm_location|default:"N/A" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="membership-card">
+                <div class="membership-card__header">
+                    <h2 class="membership-card__title">Workflow Actions</h2>
+                </div>
+                <div class="membership-card__body">
+                    <div class="membership-status-banner {% if membership_application.workflow_status == 'rejected' %}alert alert-danger{% elif membership_application.workflow_status == 'finalized' %}alert alert-success{% else %}alert alert-info{% endif %}">
+                        {% if membership_application.workflow_status == 'rejected' %}
+                            <strong>Application rejected.</strong> {{ membership_application.rejection_reason|default:viewed_user.membership_rejected_reason|default:"Please contact BUFIA staff for clarification." }}
+                        {% elif membership_application.workflow_status == 'finalized' %}
+                            <strong>Membership verified.</strong> Your membership record has already been reviewed and confirmed by BUFIA staff.
+                            {% if membership_application.admin_notes %}
+                            <div class="mt-2 pt-2" style="border-top: 1px solid rgba(0,0,0,0.1);">
+                                <strong>Note from BUFIA:</strong> {{ membership_application.admin_notes }}
+                            </div>
+                            {% endif %}
+                        {% elif membership_application.workflow_status == 'surveyed' %}
+                            <strong>Survey completed.</strong> BUFIA has recorded your land survey and your application is waiting for final approval.
+                        {% elif membership_application.workflow_status == 'ready_for_survey' %}
+                            <strong>Ready for survey.</strong> Admin review is done and your application is queued for land survey confirmation.
+                        {% else %}
+                            <strong>Membership review in progress.</strong> BUFIA staff will review your application, verify your submitted details, and update your status once processing is complete.
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <aside class="membership-aside">
+            <section class="membership-card">
+                <div class="membership-card__header">
+                    <h2 class="membership-card__title">Membership Summary</h2>
+                </div>
+                <div class="membership-card__body">
+                    <div class="membership-summary-list">
+                        <div class="membership-summary-row">
+                            <span class="membership-summary-row__label">Reviewed By</span>
+                            <span class="membership-summary-row__value">{% if membership_application.reviewed_by %}{{ membership_application.reviewed_by.get_full_name|default:membership_application.reviewed_by.username }}{% else %}Pending{% endif %}</span>
+                        </div>
+                        <div class="membership-summary-row">
+                            <span class="membership-summary-row__label">Review Date</span>
+                            <span class="membership-summary-row__value">{{ membership_application.review_date|date:"F d, Y"|default:"Not yet reviewed" }}</span>
+                        </div>
+                        <div class="membership-summary-row">
+                            <span class="membership-summary-row__label">Verification Date</span>
+                            <span class="membership-summary-row__value">{{ viewed_user.membership_approved_date|date:"F d, Y"|default:"Not verified" }}</span>
+                        </div>
+                        <div class="membership-summary-row">
+                            <span class="membership-summary-row__label">Survey Date</span>
+                            <span class="membership-summary-row__value">{{ membership_application.survey_date|date:"F d, Y"|default:"Not yet surveyed" }}</span>
+                        </div>
+                        <div class="membership-summary-row">
+                            <span class="membership-summary-row__label">Lot Number</span>
+                            <span class="membership-summary-row__value">{{ membership_application.lot_number|default:"N/A" }}</span>
+                        </div>
+                    </div>
+                    <div class="membership-ref">
+                        <span class="membership-ref__label">Application Reference</span>
+                        <div class="membership-ref__value">MEM-{{ viewed_user.id }}-{{ membership_application.submission_date|date:"Ymd" }}</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="membership-card">
+                <div class="membership-card__header">
+                    <h2 class="membership-card__title">Flow Guide</h2>
+                </div>
+                <div class="membership-card__body">
+                    <ol class="membership-guide">
+                        <li>Submit membership application.</li>
+                        <li>BUFIA reviews personal details, documents, and payment status.</li>
+                        <li>Approved applications are scheduled for land survey confirmation.</li>
+                        <li>BUFIA records the surveyed land size and findings.</li>
+                        <li>Membership is finalized only after the survey is confirmed.</li>
+                        <li>Rejected applications stop the workflow until corrected and resubmitted.</li>
+                    </ol>
+                </div>
+            </section>
+        </aside>
+    </div>
+    {% else %}
+    <div class="alert alert-warning" role="alert">
+        <h4 class="alert-heading"><i class="fas fa-exclamation-triangle me-2"></i>No Membership Application Found</h4>
+        <p>The user <strong>{{ viewed_user.get_full_name|default:viewed_user.username }}</strong> has not submitted a membership application, or it could not be found.</p>
+        <hr>
+        <p class="mb-0">If you believe this is an error, please contact the BUFIA administration.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

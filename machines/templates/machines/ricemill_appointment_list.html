@@ -1,0 +1,510 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Rice Mill Service - BUFIA{% endblock %}
+
+{% block extra_css %}
+<style>
+.ricemill-appointment-page {
+    --rice-border: rgba(148, 163, 184, 0.18);
+    --rice-text-soft: #64748b;
+}
+
+.ricemill-appointment-page .app-page__header {
+    margin-bottom: 1.2rem;
+}
+
+.ricemill-hero-note {
+    margin-top: 0.9rem;
+    padding: 0.95rem 1rem;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #f8f4ea 0%, #fffdf8 58%, #f5fbff 100%);
+    border: 1px solid rgba(191, 129, 45, 0.16);
+    color: #475569;
+    max-width: 780px;
+}
+
+.ricemill-hero-note strong {
+    color: #102542;
+}
+
+.ricemill-rate-banner {
+    margin-top: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-radius: 18px;
+    background: #ffffff;
+    border: 1px solid rgba(15, 118, 110, 0.14);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.05);
+    color: #475569;
+}
+
+.ricemill-action-row {
+    margin-top: 0.9rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 360px);
+    gap: 0.9rem;
+    align-items: stretch;
+}
+
+.ricemill-action-row--single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.ricemill-action-row .ricemill-rate-banner {
+    margin-top: 0;
+    width: 100%;
+    display: flex;
+}
+
+.ricemill-new-appointment-card {
+    background: linear-gradient(180deg, #eef9f2 0%, #e5f7ec 100%);
+    border: 1px solid rgba(5, 150, 105, 0.45);
+    border-radius: 18px;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.05);
+    padding: 0.95rem 1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ricemill-new-appointment-card:hover,
+.ricemill-new-appointment-card:focus {
+    transform: translateY(-1px);
+    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.08);
+    border-color: rgba(4, 120, 87, 0.7);
+}
+
+.ricemill-new-appointment-card__title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.ricemill-new-appointment-card__text {
+    margin: 0.18rem 0 0;
+    font-size: 0.92rem;
+    color: #475569;
+}
+
+.ricemill-new-appointment-card__status {
+    margin: 0.7rem 0 0;
+    font-size: 1.04rem;
+    font-weight: 800;
+    color: #166534;
+}
+
+.ricemill-rate-banner__icon {
+    width: 2.65rem;
+    height: 2.65rem;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    font-size: 1rem;
+}
+
+.ricemill-rate-banner__eyebrow {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--rice-text-soft);
+    margin-bottom: 0.18rem;
+}
+
+.ricemill-rate-banner__value {
+    display: block;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #102542;
+    line-height: 1.2;
+}
+
+.ricemill-rate-banner__note {
+    display: block;
+    font-size: 0.84rem;
+    color: var(--rice-text-soft);
+    margin-top: 0.15rem;
+}
+
+.ricemill-filter-card {
+    background: #fff;
+    border: 1px solid var(--rice-border);
+    border-radius: 22px;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.06);
+    padding: 1rem 1.1rem;
+    margin-bottom: 0;
+}
+
+.ricemill-filter-card .form-label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--rice-text-soft);
+}
+
+.ricemill-table-card {
+    background: #fff;
+    border: 1px solid var(--rice-border);
+    border-radius: 24px;
+    box-shadow: 0 20px 48px rgba(15, 23, 42, 0.07);
+    overflow: hidden;
+}
+
+.ricemill-table-card__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 1rem 1.15rem;
+    border-bottom: 1px solid var(--rice-border);
+    background:
+        radial-gradient(circle at top right, rgba(191, 129, 45, 0.08), transparent 30%),
+        linear-gradient(135deg, #fffdf8 0%, #ffffff 58%, #f7fbff 100%);
+}
+
+.ricemill-table-card__title {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #102542;
+}
+
+.ricemill-table-card__meta {
+    color: var(--rice-text-soft);
+    font-size: 0.92rem;
+}
+
+.ricemill-table-card .table {
+    margin-bottom: 0;
+}
+
+.ricemill-table-card thead th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--rice-text-soft);
+    border-bottom-width: 1px;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+}
+
+.ricemill-table-card tbody td {
+    vertical-align: middle;
+    padding-top: 0.95rem;
+    padding-bottom: 0.95rem;
+}
+
+.ricemill-reference {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 800;
+    color: #102542;
+}
+
+.ricemill-subtext {
+    display: block;
+    margin-top: 0.22rem;
+    color: var(--rice-text-soft);
+    font-size: 0.82rem;
+}
+
+.ricemill-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.38rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+.ricemill-badge--light {
+    background: #f8fafc;
+    color: #475569;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.ricemill-badge--online {
+    background: rgba(13, 110, 253, 0.12);
+    color: #0d6efd;
+}
+
+.ricemill-badge--f2f {
+    background: rgba(100, 116, 139, 0.14);
+    color: #475569;
+}
+
+.ricemill-badge--pending {
+    background: rgba(245, 158, 11, 0.16);
+    color: #b45309;
+}
+
+.ricemill-badge--payment-due {
+    background: rgba(249, 115, 22, 0.16);
+    color: #c2410c;
+}
+
+.ricemill-badge--approved {
+    background: rgba(59, 130, 246, 0.14);
+    color: #1d4ed8;
+}
+
+.ricemill-badge--paid {
+    background: rgba(6, 182, 212, 0.14);
+    color: #0f766e;
+}
+
+.ricemill-badge--confirmed {
+    background: rgba(34, 197, 94, 0.14);
+    color: #15803d;
+}
+
+.ricemill-badge--completed {
+    background: rgba(15, 23, 42, 0.12);
+    color: #0f172a;
+}
+
+.ricemill-badge--rejected {
+    background: rgba(239, 68, 68, 0.14);
+    color: #b91c1c;
+}
+
+.ricemill-badge--neutral {
+    background: rgba(148, 163, 184, 0.14);
+    color: #475569;
+}
+
+.ricemill-actions {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.queue-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    border-radius: 10px;
+    padding: 0.34rem 0.62rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.queue-action-btn i {
+    font-size: 0.72rem;
+}
+
+.ricemill-empty-card {
+    background: #fff;
+    border: 1px dashed rgba(148, 163, 184, 0.32);
+    border-radius: 24px;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.04);
+    padding: 3rem 1.5rem;
+    text-align: center;
+}
+
+.ricemill-empty-card i {
+    font-size: 2.25rem;
+    color: #94a3b8;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 767.98px) {
+    .ricemill-action-row {
+        grid-template-columns: 1fr;
+    }
+
+    .ricemill-filter-card,
+    .ricemill-table-card__header {
+        padding-left: 0.95rem;
+        padding-right: 0.95rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-page page-system ricemill-appointment-page">
+    <section class="page-header app-page__header d-flex flex-wrap align-items-center justify-content-between mb-3" style="padding-top: 5px;">
+        <h1 class="app-page__title mb-0 fs-5">Rice Mill Appointments</h1>
+        <div class="app-page__actions">
+            {% if user.is_staff and rice_mill_machine %}
+            <a href="{% url 'machines:ricemill_pricing_update' %}" class="btn btn-outline-secondary btn-sm">
+                Change Pricing
+            </a>
+            {% endif %}
+            {% if user.is_staff %}
+            <a href="{% url 'machines:ricemill_appointment_create' %}" class="btn btn-primary btn-sm">
+                New Appointment
+            </a>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if rice_mill_machine or not user.is_staff %}
+    <div class="ricemill-action-row{% if user.is_staff or not rice_mill_machine %} ricemill-action-row--single{% endif %}">
+        {% if rice_mill_machine %}
+        <div class="ricemill-rate-banner">
+            <span class="ricemill-rate-banner__icon">₱</span>
+            <span>
+                <span class="ricemill-rate-banner__eyebrow">Current Milling Rate</span>
+                <span class="ricemill-rate-banner__value">{{ rice_mill_machine.get_rate_display }}</span>
+                <span class="ricemill-rate-banner__note">This is the active rice mill service price used for upcoming appointments.</span>
+            </span>
+        </div>
+        {% endif %}
+        {% if not user.is_staff %}
+        <a href="{% url 'machines:ricemill_appointment_create' %}" class="ricemill-new-appointment-card">
+            <span class="ricemill-new-appointment-card__title">New Appointment</span>
+            <span class="ricemill-new-appointment-card__text">Create Rice Mill Schedule</span>
+            <span class="ricemill-new-appointment-card__status">Tap To Start</span>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="ricemill-filter-card">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-12 col-md-auto">
+                <label class="form-label form-label-sm">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+                    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+                    <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>Paid</option>
+                    <option value="confirmed" {% if status_filter == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                    <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+                    <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+                    <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-auto">
+                <label class="form-label form-label-sm">Date</label>
+                <input type="date" class="form-control form-control-sm" name="date" value="{{ date_filter }}">
+            </div>
+            {% if user.is_staff %}
+            <div class="col-12 col-md-auto">
+                <label class="form-label form-label-sm">Milling Source</label>
+                <select name="booking_source" class="form-select form-select-sm">
+                    {% for value, label in booking_source_options %}
+                    <option value="{{ value }}" {% if booking_source_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="col-12 col-md-auto page-filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+                <a href="{% url 'machines:ricemill_appointment_list' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    {% if appointments %}
+    <section class="ricemill-table-card">
+        <div class="ricemill-table-card__header">
+            <div>
+                <h2 class="ricemill-table-card__title">Appointment Queue</h2>
+                <div class="ricemill-table-card__meta">Showing {{ appointments|length }} rice mill appointment{{ appointments|length|pluralize }} for the current filter.</div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Reference</th>
+                        <th>Farmer</th>
+                        <th>Date</th>
+                        <th>Arrival Window</th>
+                        <th>Qty</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in appointments %}
+                    <tr>
+                        <td>
+                            <span class="ricemill-reference">{{ appointment.reference_number }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ appointment.customer_display_name }}</strong>
+                            <span class="ricemill-subtext">{{ appointment.machine.name }}</span>
+                            {% if user.is_staff %}
+                            <span class="ricemill-subtext">{{ appointment.get_booking_source_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ appointment.appointment_date|date:"M d, Y" }}</strong></td>
+                        <td><strong>{{ appointment.display_time_range }}</strong></td>
+                        <td>
+                            {% if user.is_staff %}
+                            <strong>
+                                {% if appointment.final_weight %}
+                                {{ appointment.final_weight }} kg
+                                {% else %}
+                                {{ appointment.rice_quantity }} kg
+                                {% endif %}
+                            </strong>
+                            {% if appointment.tahop_weight %}
+                            <span class="ricemill-subtext">Tahop: {{ appointment.tahop_weight }} kg</span>
+                            {% endif %}
+                            {% else %}
+                            <strong>{{ appointment.rice_quantity }} kg</strong>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if appointment.payment_method == 'online' %}
+                            <span class="ricemill-badge ricemill-badge--online">Online</span>
+                            {% elif appointment.payment_method == 'face_to_face' %}
+                            <span class="ricemill-badge ricemill-badge--f2f">Over the Counter</span>
+                            {% else %}
+                            <span class="ricemill-badge ricemill-badge--light">On-site payment</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="ricemill-badge ricemill-badge--{{ appointment.queue_status_variant }}">{{ appointment.queue_status_label }}</span>
+                        </td>
+                        <td>
+                            <div class="ricemill-actions">
+                                <a href="{% url 'machines:ricemill_appointment_detail' appointment.pk %}" class="btn btn-sm btn-outline-primary queue-action-btn">View</a>
+                                {% if appointment.can_pay_now %}
+                                <a href="{% url 'create_appointment_payment' appointment.pk %}" class="btn btn-sm btn-primary queue-action-btn">Pay</a>
+                                {% endif %}
+                                {% if user.is_staff and appointment.status == 'pending' %}
+                                <a href="{% url 'machines:ricemill_appointment_approve' appointment.pk %}" class="btn btn-sm btn-success queue-action-btn">Approve</a>
+                                <a href="{% url 'machines:ricemill_appointment_reject' appointment.pk %}" class="btn btn-sm btn-danger queue-action-btn">Reject</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% else %}
+    <section class="ricemill-empty-card">
+        <h5>No Appointments Found</h5>
+        <p class="text-muted">No rice mill appointments match the current filter.</p>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
